@@ -31,7 +31,7 @@
 - `modify_private_dot_claude.json` は、`~/.claude.json` を `.chezmoitemplates/claude.json` の内容へ置き換える chezmoi:modify-template。
   本体は `.chezmoitemplates/claude.json.modify` にあり、`private_dot_claude-private/modify_private_dot_claude.json` も同じ本体を include する。
   `.tmpl` を付けると二重にテンプレート処理されるので付けない。
-  マシンローカルな状態 (ログイン情報・`projects`・識別子等。キーはテンプレート内の list) だけ既存値を温存し、Claude Code が実行時に書くその他のランタイム状態 (カウンタ・キャッシュ等) は apply のたびにリセットされる。
+  マシンローカルな状態 (ログイン情報・`projects`・識別子・導入方法と自動更新の状態等。キーはテンプレート内の list) だけ既存値を温存し、Claude Code が実行時に書くその他のランタイム状態 (カウンタ・キャッシュ等) は apply のたびにリセットされる。
 - `claude-private` (bash / zsh は `dot_config/shell/integrations.sh`、fish は `dot_config/fish/functions/claude-private.fish`) は、`CLAUDE_CONFIG_DIR=~/.claude-private` で Claude Code を個人アカウント用に起動する。
   claude.ai のログイン (macOS では Keychain のエントリ) は `CLAUDE_CONFIG_DIR` ごとに分かれるので、`claude` と再ログインなしで使い分けられる ([公式 authentication](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts))。
   `~/.claude-private/` の `settings.json`・`CLAUDE.md`・`rules`・`skills`・`agents` は `~/.claude` への symlink で、`.claude.json` は `~/.claude.json` と同じ template で描画する。セッション履歴・ログイン・`projects` の trust は分かれる。

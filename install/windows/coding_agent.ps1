@@ -16,7 +16,9 @@ $CodingAgents = @(
 function Invoke-RemoteInstaller([string]$Url) {
     # このスクリプトの Set-StrictMode / $ErrorActionPreference='Stop' は子スコープに継承され、
     # それを想定していない外部のインストーラを失敗させうるため、別プロセスで実行する。
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "irm $Url | iex"
+    # Codex のインストーラは端末があると最後に "Start Codex now?" と聞き、y なら apply の途中で codex を起動するので、
+    # CODEX_NON_INTERACTIVE で聞かせない (子プロセスだけに設定し、後続のスクリプトへ持ち越さない)
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "`$env:CODEX_NON_INTERACTIVE = '1'; irm $Url | iex"
     if ($LASTEXITCODE -ne 0) {
         throw "インストーラが失敗しました ($Url): exit code $LASTEXITCODE"
     }
