@@ -47,10 +47,10 @@ function run_privileged() {
 
 # パッケージの導入は数十分かかりうるが、SSH 越しの操作はアイドルスリープまでの時間を延ばさないため、途中でスリープすると
 # 接続ごと中断される。呼び出したスクリプトのプロセス ($$) が終わるまでスリープを止める。
-# systemd の無い Linux (コンテナ等) はシステムをスリープさせないので何もしない。
-# systemd の既定の polkit policy では、SSH などリモートのセッションから sleep を止めるには管理者の認証が要り、
-# バックグラウンドでは認証を求められないため、失敗したら sudo -n (キャッシュ済みの資格情報か NOPASSWD) で取り直す。
-# パスワードを聞いてまでは取らず、取れなければ警告して続ける
+# Linux は systemd-logind の inhibitor を使い、logind の無い環境 (コンテナ等) では何もしない。
+# logind の既定の polkit policy は、SSH などリモートのセッションからの sleep の抑止に管理者の認証を求めるので、
+# 拒否されたら sudo で取り直す (apt.sh 等と同じく、資格情報がキャッシュされていなければパスワードを聞く)。
+# 取れなければ警告して続ける
 function inhibit_sleep_until_exit() {
     if command -v caffeinate &>/dev/null; then
         caffeinate -i -w "$$" &
@@ -60,22 +60,18 @@ function inhibit_sleep_until_exit() {
         return
     fi
     local inhibit=(systemd-inhibit)
-    # systemd v257 以降の systemd-inhibit は、端末があると polkit のパスワードを聞いて待ち (待つ間も生きているので下の
-    # 成否の判定を誤る)、聞かせない --no-ask-password も同じ版で入ったため、このオプションがある版でだけ付ける
+    # systemd v257 以降の systemd-inhibit は端末があると polkit のパスワードを聞くので、sudo で取り直す経路に揃えて聞かせない。
+    # --no-ask-password も同じ版で入ったため、このオプションがある版でだけ付ける
     if [[ $(systemd-inhibit --help 2>/dev/null) == *--no-ask-password* ]]; then
         inhibit+=(--no-ask-password)
     fi
-    inhibit+=(--what=idle:sleep --who=chezmoi --why="chezmoi apply" tail --pid="$$" -f /dev/null)
-    # 拒否されると systemd-inhibit はすぐ終了するので、少し待って生きているかで成否を見る
-    # (sudo の子は root で動き kill -0 では見えないため ps で見る)
-    "${inhibit[@]}" 2>/dev/null &
-    sleep 1
-    if ps -p "$!" &>/dev/null; then
-        return
-    fi
-    sudo -n "${inhibit[@]}" 2>/dev/null &
-    sleep 1
-    if ! ps -p "$!" &>/dev/null; then
+    inhibit+=(--what=idle:sleep --who=chezmoi --why="chezmoi apply")
+    # バックグラウンドに回すと取れたかを終了コードで見られないので、すぐ終わる true で取れるかを先に確かめる
+    if "${inhibit[@]}" true 2>/dev/null; then
+        "${inhibit[@]}" tail --pid="$$" -f /dev/null &
+    elif has_privilege && sudo -n "${inhibit[@]}" true; then
+        sudo -n "${inhibit[@]}" tail --pid="$$" -f /dev/null &
+    else
         log_warn "Could not inhibit system sleep; the setup may be interrupted if the machine sleeps."
     fi
 }
