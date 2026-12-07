@@ -9,7 +9,7 @@ function create_directories() {
     mkdir -p "$HOME/.cache/zsh"   # zsh 補完キャッシュ (zcompdump) の保存先
 }
 
-# XDG の場所を使うよう設定したツール (env.sh・fish の config.fish・go env) は元の場所を読まないので、
+# XDG の場所を使うよう設定したツール (env.sh・fish の config.fish・go env・~/.zshenv の ZDOTDIR) は元の場所を読まないので、
 # 既存のデータを移す。移し先にもデータがあると機械的には統合できないので、元の場所を残して知らせる
 function move_to_xdg() {
     local from="$1" to="$2"
@@ -32,8 +32,21 @@ function move_data_to_xdg() {
     move_to_xdg "$HOME/.ipython" "$HOME/.config/ipython"
     move_to_xdg "$HOME/.jupyter" "$HOME/.config/jupyter"
     move_to_xdg "$HOME/Works/pkg/mod" "$HOME/.cache/go/mod"
-    if [[ "$(uname)" == "Darwin" ]]; then
-        move_to_xdg "$HOME/.matplotlib" "$HOME/.config/matplotlib"
+    move_to_xdg "$HOME/.zlogin" "$HOME/.config/zsh/.zlogin"
+    move_to_xdg "$HOME/.zlogout" "$HOME/.config/zsh/.zlogout"
+
+    [[ "$(uname)" == "Darwin" ]] || return 0
+    move_to_xdg "$HOME/.matplotlib" "$HOME/.config/matplotlib"
+    # Terminal.app は保存したセッションを ${ZDOTDIR:-$HOME}/.zsh_sessions から復元し、起動中のセッションは終了時に
+    # 起動時のディレクトリへ書き込むので、Terminal.app の実行中は移さない
+    if pgrep -xq Terminal && { [ -e "$HOME/.zsh_sessions" ] || [ -L "$HOME/.zsh_sessions" ]; }; then
+        log_warn "Terminal.app の実行中は ${HOME}/.zsh_sessions を移しません。Terminal.app を終了してから ${HOME}/.config/zsh/.zsh_sessions へ移してください。"
+    else
+        move_to_xdg "$HOME/.zsh_sessions" "$HOME/.config/zsh/.zsh_sessions"
+    fi
+    # Terminal.app が共有の履歴として書いていたファイル。shell の履歴と形式が同じとは限らないので統合しない
+    if [ -f "$HOME/.zsh_history" ]; then
+        log_warn "${HOME}/.zsh_history は読まれません。要る履歴は ${HOME}/.local/state/zsh_history へ移してから削除してください。"
     fi
 }
 
