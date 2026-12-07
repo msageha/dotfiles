@@ -3,7 +3,7 @@ actionlint = "1.7.12"
 # renovate: datasource=github-releases depName=FiloSottile/age extractVersion=^v?(?<version>.+)
 age = "1.3.2"
 bats = "1.14.0"
-chezmoi = "2.74.1"
+chezmoi = "2.74.2"
 dprint = "0.65.0"
 # renovate: datasource=github-releases depName=jdx/fnox extractVersion=^v?(?<version>.+)
 fnox = "1.50.0"
@@ -14,7 +14,7 @@ hadolint = "2.15.1"
 # renovate: datasource=docker depName=1password/op
 op = "2.42.0"
 powershell = "7.7.0"
-prek = "0.5.11"
+prek = "0.5.12"
 shellcheck = "0.11.0"
 
 [hooks]
@@ -29,7 +29,7 @@ description = "commit 時の lint / format を全ファイルに回す"
 run = "prek run --all-files"
 
 [tasks.pre-push]
-description = "push 時の検査 (全テンプレートの描画、tests/install と tests/docker の bats) を回す"
+description = "push 時の検査 (管理対象のテンプレートの描画、tests/install と tests/docker の bats) を回す"
 run = "prek run --all-files --hook-stage pre-push"
 
 [tasks.test]

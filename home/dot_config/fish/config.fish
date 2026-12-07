@@ -5,7 +5,7 @@ switch "$DOTFILES_SHELL_MODE"
         set agent_shell true
     case human
     case '*'
-        if test -n "$AI_AGENT$CLAUDECODE$CODEX_CI$CODEX_SANDBOX$GEMINI_CLI$CURSOR_AGENT$ANTIGRAVITY_AGENT"; or test "$GROK_AGENT" = 1
+        if test -n "$AI_AGENT$CLAUDECODE$CODEX_CI$CODEX_SANDBOX$CURSOR_AGENT$ANTIGRAVITY_AGENT"; or test "$GROK_AGENT" = 1
             set agent_shell true
         end
 end
@@ -128,12 +128,6 @@ end
 
 if test -d $HOME/.orbstack/shell
     source $HOME/.orbstack/shell/init2.fish
-end
-
-# usr/bin は末尾に追加して Homebrew の git/python3 を優先しつつ simctl 等も引けるようにする
-if type -q xcode-select; and xcode-select -p >/dev/null 2>&1
-    set -gx DEVELOPER_DIR (xcode-select -p)
-    fish_add_path -a $DEVELOPER_DIR/usr/bin
 end
 
 if test "$human_shell" = true

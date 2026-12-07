@@ -3,6 +3,7 @@
 set -euo pipefail
 
 {{ include "../install/lib.sh" }}
+inhibit_sleep_until_exit
 # coding_agent.sh が claude 等を ~/.local/bin へ入れるので、後続の claude_plugins.sh が見つけられるよう先に PATH を通す
 activate_tool_paths
 

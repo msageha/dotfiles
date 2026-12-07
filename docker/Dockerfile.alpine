@@ -54,7 +54,7 @@ USER ${USERNAME}
 RUN --mount=type=bind,target=/tmp/dotfiles \
   --mount=type=secret,id=github_token,mode=0444 \
   if [ -f /run/secrets/github_token ]; then MISE_GITHUB_TOKEN="$(cat /run/secrets/github_token)" && export MISE_GITHUB_TOKEN; fi && \
-  sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" -t v2.74.1 && \
+  sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" -t v2.74.2 && \
   export PATH="$HOME/.local/bin:$PATH" && \
   mkdir -p "$HOME/.config/chezmoi" && \
   printf '%s\n' \

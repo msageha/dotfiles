@@ -26,7 +26,8 @@ function install_claude_code() {
 function install_codex() {
     log_step "Installing Codex CLI..."
     if ! command -v codex &>/dev/null; then
-        curl -fsSL --compressed https://chatgpt.com/codex/install.sh | sh
+        # インストーラは /dev/tty があると最後に "Start Codex now?" と聞き、y なら apply の途中で codex を起動するので聞かせない
+        curl -fsSL --compressed https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh
     else
         codex update
     fi

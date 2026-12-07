@@ -8,6 +8,7 @@ set -euo pipefail
 # config hash: {{ includeTemplate "dot_config/mise/config.toml.tmpl" . | sha256sum }}
 
 {{ include "../install/lib.sh" }}
+inhibit_sleep_until_exit
 activate_tool_paths
 
 require_command mise

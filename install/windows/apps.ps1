@@ -74,29 +74,37 @@ function Set-PowerToysSettings {
     }
 
     # 有効/無効の切り替えだけなので、アプリ全体の設定を扱う "App" モジュールを使う。
-    # PowerLauncher は PowerToys Run、Hosts は Hosts File Editor の内部名。
-    $config = @{
-        settings = @{
-            properties = @{
-                Enabled = @{
-                    FancyZones           = $true
-                    PowerLauncher        = $true
-                    Hosts                = $true
-                    EnvironmentVariables = $true
-                }
-            }
-            name    = 'App'
-            version = '1.0'
-        }
-    } | ConvertTo-Json -Depth 10 -Compress
-
-    # Windows PowerShell 5.1 はネイティブ exe への引数内の " をエスケープせず渡すため、
-    # そのままだと子プロセス側で引用符が剥がれて JSON として不正になる
-    $config = $config -replace '"', '\"'
+    # キーは settings.json の enabled のキー名 (Hosts は Hosts File Editor)。
+    # set は入力に無いキーを既定値に戻して全体を書き込み、未知のキーは黙って無視して exit 0 を返すため、
+    # get で取った現在の設定の enabled だけを書き換えて全体を渡し、キーが無ければ (スキーマの変更) 適用しない
+    $modules = @('FancyZones', 'PowerToys Run', 'Hosts', 'EnvironmentVariables')
 
     # DSC exe の起動失敗 (AppLocker 等) も警告に留め、後続のセットアップを止めない
     try {
-        & $dscExe set --resource 'settings' --module App --input $config
+        $current = & $dscExe get --resource 'settings' --module App
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn "PowerToys の設定取得が終了コード $LASTEXITCODE を返しました。PowerToys の設定画面から手動で有効化してください。"
+            return
+        }
+        $state = ($current | Out-String) | ConvertFrom-Json
+        $enabled = $state.settings.enabled
+        $missing = @($modules | Where-Object { $null -eq $enabled.PSObject.Properties[$_] })
+        if ($missing) {
+            Write-Warn "PowerToys の設定に $($missing -join ', ') がありません。PowerToys の設定画面から手動で有効化してください。"
+            return
+        }
+        foreach ($module in $modules) {
+            $enabled.$module = $true
+        }
+
+        # Windows PowerShell 5.1 はネイティブ exe への引数内の " をエスケープせず、" を含む引数はスペースがあっても
+        # 引用符で包まずに渡すため、そのままでは子プロセス側で引用符が剥がれ、スペースで分割される。
+        # -Compress の出力でスペースが現れるのは文字列の中 ("PowerToys Run" 等) だけなので JSON の \u0020 に置き換え、
+        # " は CommandLineToArgvW の規則 (" の直前の \ を倍にし、" を \" にする) でエスケープする
+        $json = ($state | ConvertTo-Json -Depth 10 -Compress).Replace(' ', '\u0020')
+        $config = $json -replace '(\\*)"', '$1$1\"'
+        # set は適用後の設定と差分を stdout に出すだけなので捨てる
+        & $dscExe set --resource 'settings' --module App --input $config | Out-Null
         if ($LASTEXITCODE -ne 0) {
             Write-Warn "PowerToys の設定適用が終了コード $LASTEXITCODE を返しました。PowerToys の設定画面から手動で有効化してください。"
             return
@@ -137,33 +145,17 @@ function Open-DefaultAppsSettings {
 }
 
 function Find-GoogleJapaneseInputTip {
-    # IME の InputMethodTips は "<LCID>:{CLSID}{ProfileGUID}" 形式 (キーボードレイアウトの "0411:00000411" 等は一致しない)。
-    # CLSID の TSF 登録情報の説明文字列に "Google" を含むものを探す。32bit の COM 登録もありうるため WOW6432Node も見る。
-    param([string[]]$Tips)
-
-    foreach ($tip in $Tips) {
-        $m = [regex]::Match($tip, '^([0-9A-Fa-f]{4}):(\{[0-9A-Fa-f\-]+\})(\{[0-9A-Fa-f\-]+\})$')
-        if (-not $m.Success) { continue }
-        $langId  = $m.Groups[1].Value
-        $clsid   = $m.Groups[2].Value
-        # $profile は PowerShell の自動変数 (プロファイルパス) のため別名にする
-        $profileGuid = $m.Groups[3].Value
-        $candidatePaths = @(
-            "HKLM:\SOFTWARE\Microsoft\CTF\TIP\$clsid"
-            "HKLM:\SOFTWARE\WOW6432Node\Microsoft\CTF\TIP\$clsid"
-        )
-        foreach ($path in $candidatePaths) {
-            # 説明文字列は TIP キー直下、または言語プロファイル配下の
-            # 既定値 / Description 値のいずれかに入っている
-            $keys = @(
-                Get-Item -Path $path -ErrorAction SilentlyContinue
-                Get-Item -Path "$path\LanguageProfile\0x0000$langId\$profileGuid" -ErrorAction SilentlyContinue
-            ) | Where-Object { $_ }
-            foreach ($key in $keys) {
-                $descriptions = @($key.GetValue(''), $key.GetValue('Description'))
-                if ($descriptions | Where-Object { $_ -like '*Google*' }) {
-                    return $tip
-                }
+    # 登録済みの日本語 (LCID 0411) の IME (TSF の TIP) のうち、説明文字列に "Google" を含むものを、
+    # InputMethodTips の形式 "0411:{CLSID}{ProfileGUID}" で返す。説明文字列は TIP キー直下、または言語プロファイル配下の
+    # 既定値 / Description 値のいずれかに入っている。32bit の COM 登録もありうるため WOW6432Node も見る。
+    foreach ($root in 'HKLM:\SOFTWARE\Microsoft\CTF\TIP', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\CTF\TIP') {
+        foreach ($profileKey in Get-ChildItem "$root\*\LanguageProfile\0x00000411\*" -ErrorAction SilentlyContinue) {
+            # Name は "HKEY_LOCAL_MACHINE\...\TIP\{CLSID}\LanguageProfile\0x00000411\{ProfileGUID}"
+            $clsid = ($profileKey.Name -split '\\')[-4]
+            $tipKey = Get-Item "$root\$clsid"
+            $descriptions = @($profileKey, $tipKey) | ForEach-Object { $_.GetValue(''); $_.GetValue('Description') }
+            if ($descriptions | Where-Object { $_ -like '*Google*' }) {
+                return "0411:$clsid$($profileKey.PSChildName)".ToUpperInvariant()
             }
         }
     }
@@ -171,23 +163,32 @@ function Find-GoogleJapaneseInputTip {
 }
 
 function Set-DefaultInputMethod {
+    # 言語リストに日本語と Google 日本語入力が無ければ足し、既定の入力方式にする。
     # 既定の入力方式は UserChoice の保護対象外で、International モジュールの cmdlet で設定できる。
-    # インストール直後は Google 日本語入力の IME が見つからないことがあるため、失敗は警告に留める。
     if (-not (Get-Command Set-WinDefaultInputMethodOverride -ErrorAction SilentlyContinue)) {
-        Write-Warn 'Set-WinDefaultInputMethodOverride が見つかりません (International モジュール無し)。IME の既定化をスキップします。'
+        Write-Warn 'Set-WinDefaultInputMethodOverride が見つかりません (International モジュール無し)。IME の設定をスキップします。'
         return
     }
     try {
-        $japanese = Get-WinUserLanguageList | Where-Object { $_.LanguageTag -eq 'ja-JP' }
-        if (-not $japanese) {
-            Write-Warn '言語リストに日本語 (ja-JP) が無いため、IME の既定化をスキップします。'
-            return
-        }
-        $googleTip = Find-GoogleJapaneseInputTip -Tips $japanese.InputMethodTips
+        $googleTip = Find-GoogleJapaneseInputTip
         if (-not $googleTip) {
-            Write-Warn 'Google 日本語入力の IME が見つかりません (インストール直後はサインインし直すまで反映されないことがあります)。既定化をスキップします。'
+            Write-Warn 'Google 日本語入力の IME が登録されていません (Google.JapaneseIME の導入に失敗した可能性があります)。IME の設定をスキップします。'
             return
         }
+
+        $languages = Get-WinUserLanguageList
+        # 日本語版の Windows では LanguageTag が ja-JP ではなく ja になることがある
+        $japanese = $languages | Where-Object { $_.LanguageTag -in @('ja', 'ja-JP') } | Select-Object -First 1
+        if (-not $japanese) {
+            $languages.Add('ja-JP')
+            $japanese = $languages[$languages.Count - 1]
+        }
+        if ($japanese.InputMethodTips -notcontains $googleTip) {
+            $japanese.InputMethodTips.Add($googleTip)
+            Set-WinUserLanguageList -LanguageList $languages -Force
+            Write-Step "日本語の入力方式に Google 日本語入力を追加しました ($googleTip)"
+        }
+
         $current = Get-WinDefaultInputMethodOverride -ErrorAction SilentlyContinue
         if ($current -and $current.InputMethodTip -eq $googleTip) {
             Write-Step '既定の入力方式は既に Google 日本語入力のため、スキップします。'
@@ -197,7 +198,7 @@ function Set-DefaultInputMethod {
         Write-Step "既定の入力方式を Google 日本語入力に設定しました ($googleTip)"
     }
     catch {
-        Write-Warn "IME の既定化に失敗しました: $($_.Exception.Message)"
+        Write-Warn "IME の設定に失敗しました: $($_.Exception.Message)"
     }
 }
 
