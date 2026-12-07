@@ -45,6 +45,41 @@ function run_privileged() {
     fi
 }
 
+# パッケージの導入は数十分かかりうるが、SSH 越しの操作はアイドルスリープまでの時間を延ばさないため、途中でスリープすると
+# 接続ごと中断される。呼び出したスクリプトのプロセス ($$) が終わるまでスリープを止める。
+# systemd の無い Linux (コンテナ等) はシステムをスリープさせないので何もしない。
+# systemd の既定の polkit policy では、SSH などリモートのセッションから sleep を止めるには管理者の認証が要り、
+# バックグラウンドでは認証を求められないため、失敗したら sudo -n (キャッシュ済みの資格情報か NOPASSWD) で取り直す。
+# パスワードを聞いてまでは取らず、取れなければ警告して続ける
+function inhibit_sleep_until_exit() {
+    if command -v caffeinate &>/dev/null; then
+        caffeinate -i -w "$$" &
+        return
+    fi
+    if ! command -v systemd-inhibit &>/dev/null || [ ! -d /run/systemd/system ]; then
+        return
+    fi
+    local inhibit=(systemd-inhibit)
+    # systemd v257 以降の systemd-inhibit は、端末があると polkit のパスワードを聞いて待ち (待つ間も生きているので下の
+    # 成否の判定を誤る)、聞かせない --no-ask-password も同じ版で入ったため、このオプションがある版でだけ付ける
+    if [[ $(systemd-inhibit --help 2>/dev/null) == *--no-ask-password* ]]; then
+        inhibit+=(--no-ask-password)
+    fi
+    inhibit+=(--what=idle:sleep --who=chezmoi --why="chezmoi apply" tail --pid="$$" -f /dev/null)
+    # 拒否されると systemd-inhibit はすぐ終了するので、少し待って生きているかで成否を見る
+    # (sudo の子は root で動き kill -0 では見えないため ps で見る)
+    "${inhibit[@]}" 2>/dev/null &
+    sleep 1
+    if ps -p "$!" &>/dev/null; then
+        return
+    fi
+    sudo -n "${inhibit[@]}" 2>/dev/null &
+    sleep 1
+    if ! ps -p "$!" &>/dev/null; then
+        log_warn "Could not inhibit system sleep; the setup may be interrupted if the machine sleeps."
+    fi
+}
+
 # chezmoi 経由では一時ファイルとして実行され BASH_SOURCE がリポジトリの外を指すため、chezmoi が渡す
 # CHEZMOI_SOURCE_DIR (= <repo>/home) を使う。単体で実行・source するときはこのファイルの位置から求める
 # shellcheck disable=SC2034  # include 先の各スクリプトが参照する

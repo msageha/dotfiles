@@ -3,6 +3,7 @@
 set -euo pipefail
 
 {{ include "../install/lib.sh" }}
+inhibit_sleep_until_exit
 activate_tool_paths
 {{   include "../install/macos/xcode_select.sh" }}
 
