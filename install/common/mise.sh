@@ -5,12 +5,9 @@ declare -F log_step >/dev/null 2>&1 || source "$(dirname "${BASH_SOURCE[0]}")/..
 # ツールの導入は、mise の global config が変わるたびに、この prune より先に走る run_onchange_after_90_mise が行う
 function prune() {
     log_step "Pruning unused tool versions..."
+    # prune は最後に shim を再構築し、どの install にも属さない shim も消す (mise 2026.12.5 で確認) ので reshim は要らない。
+    # mise 自体を mise で入れていて prune がその版を消すと shims/mise も消え、以後の mise の呼び出しは bash が hash したそのパスで落ちる
     mise prune --yes
-    # mise 自体を mise のツールとして入れていると、bash は mise を shims のパスで hash しており、
-    # prune がその版を消すと消えたパスを実行して落ちるため、PATH から引き直させる
-    hash -r
-    # prune は config から外れたツールの stale shim を掃除しないため、shim を再生成して除去する
-    mise reshim
 }
 
 function main() {
