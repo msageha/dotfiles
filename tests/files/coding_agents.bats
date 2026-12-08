@@ -15,6 +15,11 @@ function setup() {
     python3 -c 'import tomllib' 2>/dev/null || skip "python3 tomllib not available (needs >= 3.11)"
 }
 
+# CI は bats に隔離用の MISE_CONFIG_DIR (repo の mise.toml のみ) を渡すので、mise の global config で入る CLI は隔離を外して起動する
+function run_agent_cli() {
+    (cd "${HOME}" && env -u MISE_CONFIG_DIR "$@")
+}
+
 function assert_valid_toml() {
     local file="$1"
     [ -f "${file}" ]
@@ -62,18 +67,18 @@ function assert_valid_json() {
     assert_valid_json "${HOME}/.gemini/antigravity-cli/settings.json"
 }
 
-@test "[files] coding agents - CLIs are callable by command name" {
+@test "[files] coding agents - CLIs run by command name" {
     # Antigravity CLI のコマンド名は agy
     for cli in agy claude codex; do
         echo "Checking ${cli}"
-        command -v "${cli}" &>/dev/null
+        run_agent_cli "${cli}" --version
     done
 }
 
 @test "[files] coding agents - enabled claude plugins are installed" {
     command -v claude &>/dev/null || skip "claude not installed"
     local installed plugin
-    installed="$(claude plugin list 2>/dev/null)"
+    installed="$(run_agent_cli claude plugin list 2>/dev/null)"
     for plugin in $(chezmoi_template '{{ includeTemplate "claude-plugins" . }}'); do
         echo "Checking ${plugin}"
         echo "${installed}" | grep -q "${plugin}"
