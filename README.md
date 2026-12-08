@@ -165,6 +165,8 @@ Go は Takumi Guard から取得できないものを直接取りに行かない
 - 猶予中の版がすぐ要るとき、npm はその実行に `--min-release-age=0`、pip は `--uploaded-prior-to P0D` を付け、mise は `MISE_MINIMUM_RELEASE_AGE=0s` を環境変数で渡す。pnpm と uv では、その実行だけ外しても次の install や lock で止まるか版が戻るので、プロジェクトに例外を書く (pnpm は `pnpm-workspace.yaml` の `minimumReleaseAgeExclude` に `- "<package>"`、uv は `pyproject.toml` の `[tool.uv.exclude-newer-package]` に `"<package>" = false`)。
 - Go の `go` コマンドには猶予の設定が無いので設定しない。
 
+コーディングエージェントの CLI (Claude Code / Codex / Antigravity) と、Linux で入れる mise 本体は、`home/.chezmoidata.toml` で版を固定し、Renovate が公開から 7 日経った版に上げる。CLI の自己更新は止めているので、`claude update` などで上げず、Renovate の PR を待つ。macOS / Linux では CLI を mise で入れる。
+
 ### SSH 秘密鍵
 
 `~/.ssh` の鍵は、1Password から取得してファイルとして置く (1Password の SSH agent を使えない環境でも使うため)。

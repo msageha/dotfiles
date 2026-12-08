@@ -5,6 +5,8 @@
   approval_policy = "never" と workspace-write の組み合わせでは、~/.codex/rules/ の allow に一致するコマンドだけが sandbox の外で動き、
   ほかに sandbox の外が要るコマンドは確認なしで失敗する。
   analytics / otel.metrics_exporter は外部送信を止める (otel のログ・トレースは既定で none)。
+  check_for_update_on_startup は自己更新を止める。版は mise の global config (Windows は install/windows/coding_agent.ps1) で固定し、
+  Renovate が公開から 7 日の猶予を経て上げる。
 */ -}}
 {{- $worksSrc := joinPath .chezmoi.homeDir "Works" "src" -}}
 {{- $chezmoiSrc := joinPath .chezmoi.homeDir ".local" "share" "chezmoi" -}}
@@ -20,6 +22,7 @@ model_reasoning_summary = "concise"
 approval_policy = "never"
 sandbox_mode = "workspace-write"
 project_doc_fallback_filenames = ["CLAUDE.md"]
+check_for_update_on_startup = false
 
 [sandbox_workspace_write]
 network_access = true

@@ -16,6 +16,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # Renovate の lock file maintenance を猶予の判定なしで自動マージするので、mise.lock の版と配布物が変わらないことを
+      # この必須チェックで守る。mise.lock から入れるツールに検査を任せないよう、ツールの導入より前に runner の Python で回す
+      - name: Fetch base branch
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+
+      - name: Check mise.lock
+        run: python3 .github/scripts/check_mise_lock.py
+
       # GITHUB_TOKEN は、無認証の rate limit を避けるため GitHub API を呼ぶ step にだけ渡す。
       - name: Install mise
         uses: ./.github/actions/setup-mise

@@ -62,6 +62,14 @@ function assert_valid_json() {
     assert_valid_json "${HOME}/.gemini/antigravity-cli/settings.json"
 }
 
+@test "[files] coding agents - CLIs are callable by command name" {
+    # Antigravity CLI のコマンド名は agy
+    for cli in agy claude codex; do
+        echo "Checking ${cli}"
+        command -v "${cli}" &>/dev/null
+    done
+}
+
 @test "[files] coding agents - enabled claude plugins are installed" {
     command -v claude &>/dev/null || skip "claude not installed"
     local installed plugin

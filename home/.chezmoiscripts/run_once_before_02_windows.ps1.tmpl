@@ -3,29 +3,12 @@
        UTF-8 のまま化けて構文を破壊する。先頭に BOM を出力して UTF-8 として読ませる */ -}}
 {{- "\ufeff" -}}
 {{   include "../install/windows/lib.ps1" }}
-# アプリのダウンロード等で数十分かかり、SSH 越しの操作はスリープまでのアイドル時間を延ばさないため、途中でスリープすると
-# 接続ごと中断される。このプロセスが終わるまでスリープを止める (ES_CONTINUOUS | ES_SYSTEM_REQUIRED。終了で解除される)。
-# 5.1 は 0x80000001 を負の Int32 として読み uint に変換できないので、L で Int64 にする
-Add-Type @'
-using System.Runtime.InteropServices;
-public class ChezmoiPower {
-    [DllImport("kernel32.dll")]
-    public static extern uint SetThreadExecutionState(uint esFlags);
-}
-'@
-[ChezmoiPower]::SetThreadExecutionState(0x80000001L) | Out-Null
+Disable-SleepUntilExit
 {{   include "../install/windows/winget.ps1" }}
 $env:NERD_FONTS_VERSION = '{{ .fonts.nerdFonts }}'
 {{   include "../install/windows/setup_powershell.ps1" }}
 {{ if not (dig "skip_windows_extras" false .) -}}
 {{   include "../install/windows/system_settings.ps1" }}
 {{   include "../install/windows/apps.ps1" }}
-{{   include "../install/windows/coding_agent.ps1" }}
-# 初回は coding_agent.ps1 が入れた claude (%USERPROFILE%\.local\bin) がこの session の PATH に無いので、
-# claude_plugins.ps1 から呼べるよう足す
-$env:Path = (Join-Path $env:USERPROFILE '.local\bin') + ';' + $env:Path
-$env:CLAUDE_MARKETPLACES = '{{ includeTemplate "claude-marketplaces" . }}'
-$env:CLAUDE_PLUGINS = '{{ includeTemplate "claude-plugins" . }}'
-{{   include "../install/windows/claude_plugins.ps1" }}
 {{ end -}}
 {{ end -}}

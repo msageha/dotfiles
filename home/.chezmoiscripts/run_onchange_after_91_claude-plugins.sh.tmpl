@@ -1,0 +1,14 @@
+{{ if and (ne .chezmoi.os "windows") (not (dig "skip_cli_tools" false .)) -}}
+#!/bin/bash
+set -euo pipefail
+
+{{ include "../install/lib.sh" }}
+inhibit_sleep_until_exit
+activate_tool_paths
+
+# claude は mise の global config で入るので、mise install を行う run_onchange_after_90_mise の後に置く。
+# marketplace と plugin の一覧を埋め込んでいるので、.chezmoidata.toml の claude.* を変えると再実行される
+export CLAUDE_MARKETPLACES='{{ includeTemplate "claude-marketplaces" . }}'
+export CLAUDE_PLUGINS='{{ includeTemplate "claude-plugins" . }}'
+{{ include "../install/common/claude_plugins.sh" }}
+{{ end -}}

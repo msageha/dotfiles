@@ -1,0 +1,18 @@
+{{ if and (eq .chezmoi.os "windows") (not (dig "skip_windows_extras" false .)) -}}
+{{- /* Windows PowerShell 5.1 は BOM 無しの .ps1 を ANSI として読み、日本語コメントが
+       UTF-8 のまま化けて構文を破壊する。先頭に BOM を出力して UTF-8 として読ませる */ -}}
+{{- "\ufeff" -}}
+{{   include "../install/windows/lib.ps1" }}
+Disable-SleepUntilExit
+# 版や plugin の一覧が変わったときに、初回セットアップ (run_once_before_02_windows) を巻き込まずにやり直す
+$env:AGY_VERSION = '{{ .coding_agents.agy }}'
+$env:CLAUDE_CODE_VERSION = '{{ .coding_agents.claude }}'
+$env:CODEX_VERSION = '{{ .coding_agents.codex }}'
+{{   include "../install/windows/coding_agent.ps1" }}
+# 初回は coding_agent.ps1 が入れた claude (%USERPROFILE%\.local\bin) がこの session の PATH に無いので、
+# claude_plugins.ps1 から呼べるよう足す
+$env:Path = (Join-Path $env:USERPROFILE '.local\bin') + ';' + $env:Path
+$env:CLAUDE_MARKETPLACES = '{{ includeTemplate "claude-marketplaces" . }}'
+$env:CLAUDE_PLUGINS = '{{ includeTemplate "claude-plugins" . }}'
+{{   include "../install/windows/claude_plugins.ps1" }}
+{{ end -}}
