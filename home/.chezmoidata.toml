@@ -98,7 +98,7 @@ vault = "gbprko7eo2rpxq2jgtdq3hxmly"
 
 [ssh_keys.items]
 git_msageha = { path = "git_msageha", item = "ssh-git_msageha" }
-mzk_macos = { path = "mzk/macos", item = "ssh-mzk-macos" }
+mzk_mzk = { path = "mzk/mzk", item = "ssh-mzk" }
 mzk_openclaw = { path = "mzk/openclaw", item = "ssh-mzk-openclaw" }
 mzk_proxmox = { path = "mzk/proxmox", item = "ssh-mzk-proxmox" }
 parents_freshtomato = { path = "parents/freshtomato", item = "ssh-parents-freshtomato" }
