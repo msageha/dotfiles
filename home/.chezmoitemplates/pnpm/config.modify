@@ -1,0 +1,14 @@
+{{- /*
+  pnpm のグローバル設定 (config.yaml。`pnpm config set -g` の書き込み先) の minimumReleaseAge (単位は分) だけを差し替え、
+  ほかの設定は温存する。キーの引用や文書終端 (`...`) があっても壊さないよう、行ではなく YAML として読み書きする
+  (コメントとキーの順序は保たれない)。
+  pnpm は ~/.npmrc から registry や認証などの設定しか読まないので、npm の min-release-age とは別に置く。
+*/ -}}
+{{- $config := dict -}}
+{{- $stdin := dig "stdin" "" .chezmoi -}}
+{{- /* コメントだけの文書は nil になるので、空の設定として扱う */ -}}
+{{- with and (trim $stdin) (fromYaml $stdin) -}}
+{{-   $config = . -}}
+{{- end -}}
+{{- $_ := set $config "minimumReleaseAge" (mul .packages.minimumReleaseAgeDays 1440) -}}
+{{- toYaml $config -}}

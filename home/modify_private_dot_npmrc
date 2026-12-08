@@ -1,14 +1,15 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- /*
-  ~/.npmrc (npm / pnpm / yarn v1 が読む) の registry と npm.flatt.tech の _authToken の行だけを差し替え、
-  strict-ssl 等のマシンローカルな行は空行も含めて温存する。
+  ~/.npmrc (npm / pnpm / yarn v1 が読む) の registry・npm.flatt.tech の _authToken・min-release-age の行だけを
+  差し替え、strict-ssl 等のマシンローカルな行は空行も含めて温存する。min-release-age は npm だけが読む (pnpm は config.yaml の
+  minimumReleaseAge で、.npmrc からは registry や認証などの設定しか読まない)。
 */ -}}
 {{- $token := dig "apiKeys" "takumiGuard" "" . -}}
 {{- $lines := list -}}
 {{- $stdin := trimSuffix "\n" (dig "stdin" "" .chezmoi) -}}
 {{- if $stdin -}}
 {{-   range splitList "\n" $stdin -}}
-{{-     if not (regexMatch `^\s*(registry\s*=|//npm\.flatt\.tech/:_authToken\s*=)` .) -}}
+{{-     if not (regexMatch `^\s*(registry\s*=|//npm\.flatt\.tech/:_authToken\s*=|min-release-age\s*=)` .) -}}
 {{-       $lines = append $lines . -}}
 {{-     end -}}
 {{-   end -}}
@@ -17,4 +18,5 @@
 {{- if $token -}}
 {{-   $lines = append $lines (printf "//npm.flatt.tech/:_authToken=%s" $token) -}}
 {{- end -}}
+{{- $lines = append $lines (printf "min-release-age=%d" .packages.minimumReleaseAgeDays) -}}
 {{ join "\n" $lines }}
