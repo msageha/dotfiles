@@ -21,6 +21,13 @@ nanobanana = "v1.0.12"
 # renovate: datasource=github-releases depName=ryanoasis/nerd-fonts
 nerdFonts = "v3.5.1"
 
+# パッケージマネージャーが入れる版の、公開からの最低経過日数。乗っ取られたアカウントから公開された悪性の版は数日以内に
+# 検知・削除されることが多いので、その間に依存を更新しても入れないようにする。Renovate を使わず手で更新するリポジトリにも効く。
+# npm (modify_private_dot_npmrc)・pnpm (.chezmoitemplates/pnpm/config.modify)・uv (dot_config/uv) が読む。
+# pip には入れない。pip の uploaded-prior-to は index 単位に絞れず、upload-time を返さない index で install が止まるため
+[packages]
+minimumReleaseAgeDays = 7
+
 # Claude Code の plugin marketplace (name = GitHub repo) と plugin (id = 既定で有効にするか)。
 # install/common/claude_plugins.sh (Windows は claude_plugins.ps1) が marketplace を登録して有効な plugin だけ導入し、
 # dot_claude/private_settings.json.tmpl が extraKnownMarketplaces / enabledPlugins を描画する

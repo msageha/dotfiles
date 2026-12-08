@@ -12,9 +12,10 @@ repos:
         args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
         stages: [pre-commit]
+      # modify_ と .chezmoitemplates/ は Go テンプレート構文を含み YAML / JSON として不正なため除外する
       - id: check-yaml
+        exclude: ^home/(\.chezmoitemplates/|(.+/)?modify_)
       - id: check-json
-        # Go テンプレート構文を含み JSON として不正なため除外する
         exclude: ^home/(\.chezmoitemplates/|(.+/)?modify_)
       - id: check-toml
         exclude: ^home/((dot_codex|private_dot_codex-private|dot_grok)/modify_private_config\.toml|\.chezmoiexternal\.toml|\.chezmoitemplates/)
