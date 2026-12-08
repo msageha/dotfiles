@@ -52,6 +52,9 @@ OS の設定も書き換わる。
 macOS では Dock のアプリを決まったものだけに並べ直し、Finder やキーボード等の設定を変える。
 Windows (`skip_windows_extras=false`) では OneDrive をアンインストールし、システムドライブで BitLocker が有効なら全ドライブの BitLocker を無効にする。
 Home 以外のエディションではリモートデスクトップ (RDP) を有効にし、Windows Firewall の組み込みの RDP 受信ルールを Domain / Private プロファイルに限って有効にする。
+OpenSSH Server (`sshd`) を導入して自動で起動する。
+公開鍵は配置せず、`sshd` の認証の設定も変えないので、既定ではログインに Windows のパスワードを使う。
+受信を許可する Firewall のルールは Domain / Private プロファイルに限る。
 リモートから接続できるよう、AC 電源では操作が無くてもスリープ・休止状態に入らない (ふたを閉じたときの動作は変えない)。
 
 初回は次の項目を聞かれる (macOS ではほかにコンピュータ名も聞かれる)。

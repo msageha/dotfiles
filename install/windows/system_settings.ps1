@@ -124,7 +124,7 @@ function Set-PowerSettings {
         Write-Warn 'powercfg が見つかりません。電源設定をスキップします。'
         return
     }
-    # 値は分単位 (0 は無効)。スリープ・休止状態の間はリモートデスクトップで接続できないため、AC 電源では操作が無くても
+    # 値は分単位 (0 は無効)。スリープ・休止状態の間は RDP・SSH で接続できないため、AC 電源では操作が無くても
     # どちらにも入らない (休止状態までの時間はスリープとは別の設定)。ふたを閉じたときの動作は変えない
     $timeouts = [ordered]@{
         'monitor-timeout-ac'   = 5
@@ -216,6 +216,39 @@ function Enable-RemoteDesktop {
     }
 }
 
+function Enable-SshServer {
+    # 公開鍵は配置せず sshd_config も変えないので、既定の構成ならログインは Windows のパスワード認証で行う
+    $firewallRule = 'OpenSSH-Server-In-TCP'
+    $firewallProfile = 'Domain, Private'
+
+    # RDP と同じく未設定のときだけ昇格し、一般ユーザーで Firewall を読めなければ未設定とみなす
+    $service = Get-Service sshd -ErrorAction SilentlyContinue
+    $rule = Get-NetFirewallRule -Name $firewallRule -ErrorAction SilentlyContinue -ErrorVariable firewallError
+    $ready = $service -and $service.StartType -eq 'Automatic' -and $service.Status -eq 'Running' -and
+        -not $firewallError -and $rule.Enabled -eq 'True' -and $rule.Profile -eq $firewallProfile
+    if ($ready) {
+        Write-Step 'SSH サーバーは既に有効なため、スキップします。'
+        return
+    }
+
+    # 導入時に作られる Firewall ルールが Public を許可していても受け付けないよう、sshd を起動する前に Domain, Private に限る。
+    # ルールが無ければ同じ名前で作る。管理者の経路と昇格先で同じ処理を使うため、コマンド文字列で組む
+    $command = "`$ErrorActionPreference = 'Stop'; " +
+        "if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) { Add-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0' | Out-Null }; " +
+        "if (Get-NetFirewallRule -Name '$firewallRule' -ErrorAction SilentlyContinue) { Set-NetFirewallRule -Name '$firewallRule' -Profile '$firewallProfile' -Enabled True } " +
+        "else { New-NetFirewallRule -Name '$firewallRule' -DisplayName 'OpenSSH Server (sshd)' -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow -Profile '$firewallProfile' | Out-Null }; " +
+        'Set-Service sshd -StartupType Automatic; Start-Service sshd'
+    if (Test-IsAdmin) {
+        Write-Step 'SSH サーバーを有効化しています...'
+        & ([scriptblock]::Create($command))
+        return
+    }
+
+    if (Invoke-ElevatedPowerShell $command 'SSH サーバーの有効化') {
+        Write-Step 'SSH サーバーを有効化しました。'
+    }
+}
+
 function Disable-BitLockerProtection {
     # Get-BitLockerVolume は管理者権限が要るため、未昇格でも読めるシェルプロパティで状態を判定し、
     # 毎回 UAC ダイアログを出さないよう無効化が必要なときだけ昇格する。
@@ -282,6 +315,7 @@ function Main {
     Set-KeyboardSettings
     Enable-DeveloperMode
     Enable-RemoteDesktop
+    Enable-SshServer
     Disable-BitLockerProtection
     Set-StartMenuSettings
     Restart-Explorer
