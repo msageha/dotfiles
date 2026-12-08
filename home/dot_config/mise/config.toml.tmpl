@@ -1,3 +1,8 @@
+[settings]
+# 版を固定しない指定 (`mise use <tool>@latest`、node = "26" 等) を解決するとき、公開から日の浅い版を選ばない。
+# 設定を持たないプロジェクトの mise lock / install にも効く。exact version の指定には効かない
+minimum_release_age = "{{ .packages.minimumReleaseAgeDays }}d"
+
 [settings.status]
 show_env = true
 show_tools = false
