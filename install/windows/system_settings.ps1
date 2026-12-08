@@ -124,11 +124,21 @@ function Set-PowerSettings {
         Write-Warn 'powercfg が見つかりません。電源設定をスキップします。'
         return
     }
-    # 値は分単位
-    powercfg /change monitor-timeout-ac 5
-    powercfg /change monitor-timeout-dc 5
-    powercfg /change standby-timeout-ac 15
-    powercfg /change standby-timeout-dc 15
+    # 値は分単位 (0 は無効)。スリープ・休止状態の間はリモートデスクトップで接続できないため、AC 電源では操作が無くても
+    # どちらにも入らない (休止状態までの時間はスリープとは別の設定)。ふたを閉じたときの動作は変えない
+    $timeouts = [ordered]@{
+        'monitor-timeout-ac'   = 5
+        'monitor-timeout-dc'   = 5
+        'standby-timeout-ac'   = 0
+        'hibernate-timeout-ac' = 0
+        'standby-timeout-dc'   = 15
+    }
+    foreach ($setting in $timeouts.Keys) {
+        powercfg /change $setting $timeouts[$setting]
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn "電源設定 $setting の変更が終了コード $LASTEXITCODE で失敗しました。続行します。"
+        }
+    }
 }
 
 function Set-ClipboardSettings {
@@ -164,6 +174,45 @@ function Enable-DeveloperMode {
     $command = "New-Item -Path '$path' -Force | Out-Null; New-ItemProperty -Path '$path' -Name AllowDevelopmentWithoutDevLicense -Value 1 -PropertyType DWord -Force | Out-Null"
     if (Invoke-ElevatedPowerShell $command '開発者モードの有効化') {
         Write-Step '開発者モードを有効化しました。'
+    }
+}
+
+function Enable-RemoteDesktop {
+    # Home エディション (EditionID が Core*) は RDP のホストになれず、設定しても接続を受け付けない
+    $edition = Get-RegistryValueOrNull 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID'
+    if ($edition -like 'Core*') {
+        Write-Warn "このエディション ($edition) はリモートデスクトップのホストに対応していないため、スキップします。"
+        return
+    }
+
+    $path = 'HKLM:\System\CurrentControlSet\Control\Terminal Server'
+    # 接続に要る組み込みルールだけを、言語に依存しない名前で指定する (同じグループの Shadow ルールは有効にしない)。
+    # 信頼しないネットワーク (Public) からは受け付けないよう、プロファイルを Domain, Private に書き換えてから有効にする
+    $firewallRules = @('RemoteDesktop-UserMode-In-TCP', 'RemoteDesktop-UserMode-In-UDP')
+    $firewallProfile = 'Domain, Private'
+
+    # 開発者モードと同じく、毎回 UAC ダイアログを出さないよう未設定のときだけ昇格する。
+    # 一般ユーザーでは Firewall の参照が拒否されうるので、読めなければ未設定として昇格先で更新する
+    $rules = @(Get-NetFirewallRule -Name $firewallRules -ErrorAction SilentlyContinue -ErrorVariable firewallError)
+    $rulesReady = -not $firewallError -and -not ($rules | Where-Object { $_.Enabled -ne 'True' -or $_.Profile -ne $firewallProfile })
+    if ((Get-RegistryValueOrNull $path 'fDenyTSConnections') -eq 0 -and $rulesReady) {
+        Write-Step 'リモートデスクトップは既に有効なため、スキップします。'
+        return
+    }
+
+    # Firewall の更新が失敗したときに Public から接続できる状態を残さないよう、どちらの経路も Firewall を先に更新する
+    if (Test-IsAdmin) {
+        Write-Step 'リモートデスクトップを有効化しています...'
+        Set-NetFirewallRule -Name $firewallRules -Profile $firewallProfile -Enabled True
+        Set-ItemProperty -Path $path -Name fDenyTSConnections -Value 0
+        return
+    }
+
+    # 昇格先でもエラーで止めて非 0 で終了させ、Invoke-ElevatedPowerShell に失敗を伝える
+    $ruleList = ($firewallRules | ForEach-Object { "'$_'" }) -join ', '
+    $command = "`$ErrorActionPreference = 'Stop'; Set-NetFirewallRule -Name $ruleList -Profile '$firewallProfile' -Enabled True; Set-ItemProperty -Path '$path' -Name fDenyTSConnections -Value 0"
+    if (Invoke-ElevatedPowerShell $command 'リモートデスクトップの有効化') {
+        Write-Step 'リモートデスクトップを有効化しました。'
     }
 }
 
@@ -232,6 +281,7 @@ function Main {
     Set-ClipboardSettings
     Set-KeyboardSettings
     Enable-DeveloperMode
+    Enable-RemoteDesktop
     Disable-BitLockerProtection
     Set-StartMenuSettings
     Restart-Explorer

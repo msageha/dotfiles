@@ -51,6 +51,8 @@ macOS / Linux で `skip_secrets=false` を選ぶときは、先に SSH 秘密鍵
 OS の設定も書き換わる。
 macOS では Dock のアプリを決まったものだけに並べ直し、Finder やキーボード等の設定を変える。
 Windows (`skip_windows_extras=false`) では OneDrive をアンインストールし、システムドライブで BitLocker が有効なら全ドライブの BitLocker を無効にする。
+Home 以外のエディションではリモートデスクトップ (RDP) を有効にし、Windows Firewall の組み込みの RDP 受信ルールを Domain / Private プロファイルに限って有効にする。
+リモートから接続できるよう、AC 電源では操作が無くてもスリープ・休止状態に入らない (ふたを閉じたときの動作は変えない)。
 
 初回は次の項目を聞かれる (macOS ではほかにコンピュータ名も聞かれる)。
 既定はどれも `true` (最小構成) なので、手元の開発マシンでは `false` を選ぶ。
