@@ -23,8 +23,8 @@ nerdFonts = "v3.5.1"
 
 # パッケージマネージャーが入れる版の、公開からの最低経過日数。乗っ取られたアカウントから公開された悪性の版は数日以内に
 # 検知・削除されることが多いので、その間に依存を更新しても入れないようにする。Renovate を使わず手で更新するリポジトリにも効く。
-# npm (modify_private_dot_npmrc)・pnpm (.chezmoitemplates/pnpm/config.modify)・uv (dot_config/uv) が読む。
-# pip には入れない。pip の uploaded-prior-to は index 単位に絞れず、upload-time を返さない index で install が止まるため
+# npm (modify_private_dot_npmrc)・pnpm (.chezmoitemplates/pnpm/config.modify)・pip (dot_config/pip)・uv (dot_config/uv)・
+# mise (dot_config/mise) が読む。
 [packages]
 minimumReleaseAgeDays = 7
 

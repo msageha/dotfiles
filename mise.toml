@@ -1,3 +1,4 @@
+# Renovate の lock file maintenance を公開からの猶予を判定せずに自動マージするので、版は exact version で書く (renovate.json)
 [tools]
 actionlint = "1.7.12"
 # renovate: datasource=github-releases depName=FiloSottile/age extractVersion=^v?(?<version>.+)
@@ -22,9 +23,6 @@ postinstall = "prek install --hook-type pre-commit --hook-type pre-push"
 
 [settings]
 lockfile = true
-# 版を固定しない指定 (node = "26" 等) の tool を lockFileMaintenance の mise lock --bump が上げるとき、
-# 公開から 7 日未満の版を選ばない。Renovate は lockFileMaintenance の猶予期間を判定できないので、mise に守らせる
-minimum_release_age = "7d"
 
 # --all-files が無いと prek は stage 済みの内容だけを検証するので、作業ツリーをそのまま検証するために付ける
 [tasks.pre-commit]

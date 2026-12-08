@@ -31,7 +31,7 @@
       "automerge": true
     },
     {
-      "description": "lock file maintenance は更新後の版の公開日時を持たず、Renovate は minimumReleaseAge を判定できない (設定したままだと renovate/stability-days が pending のまま止まる)。猶予期間の判定を外し、7 日の猶予は lockfile を作り直す package manager に守らせる (mise.toml の minimum_release_age)。そのうえで CI green を条件に自動マージする",
+      "description": "lock file maintenance は更新後の版の公開日時を持たず、Renovate は minimumReleaseAge を判定できない (設定したままだと renovate/stability-days が pending のまま止まる)。lockfile は mise.lock だけで、mise.toml の tool は exact version で固定しているので、mise lock --bump は版を変えず checksum や URL などの metadata だけを作り直す。版を上げる PR は minimumReleaseAge で判定済みなので、ここでは判定を外して CI green なら自動マージする。mise.toml に exact でない版を書くとこの前提が崩れる (Renovate は mise を safe mode で動かすので、mise.toml の [settings] では防げない)",
       "matchUpdateTypes": [
         "lockFileMaintenance"
       ],

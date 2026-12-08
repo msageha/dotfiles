@@ -1,4 +1,5 @@
 [global]
 index-url = https://{{ with dig "apiKeys" "takumiGuard" "" . }}token:{{ . }}@{{ end }}pypi.flatt.tech/simple/
-# 公開から日の浅い版を解決に使わない (pip >= 26.1 が日数の形式を読む)。upload-time を返さない index では pip が失敗する
+# 公開から日の浅い版を解決に使わない。日数の形式は pip 26.1 以降が読み、26.0 は install 等がエラーで止まる。
+# upload-time を返さない index では install が止まる
 uploaded-prior-to = P{{ .packages.minimumReleaseAgeDays }}D
