@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Windows 向け GUI アプリのインストール (winget)。
+# Windows 向け GUI アプリのインストールと、既定で入る不要なアプリの削除。
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if (-not (Get-Variable DotfilesLibLoaded -Scope Script -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'lib.ps1') }
@@ -14,7 +14,9 @@ $Apps = @(
     @{ Id = 'Microsoft.PowerToys' }
     @{ Id = 'AgileBits.1Password' }
     @{ Id = 'Google.GoogleDrive' }
+    @{ Id = 'Anthropic.Claude' }
     @{ Id = '9NT1R1C2HH7J'; Source = 'msstore' } # ChatGPT
+    @{ Id = 'Microsoft.PowerShell' }
 )
 
 function Install-GuiApps {
@@ -40,6 +42,113 @@ function Install-GuiApps {
     }
 }
 
+# Mole for Windows (有料のクリーンアップ・アンインストールツール) は winget / Scoop に無く、配布元 mole.fit の
+# Velopack 製インストーラーで入れる。インストーラーは別ホストの CDN から配られるため、mole.fit の運営会社の署名を確かめてから実行する
+$MoleSigner = 'Faberon Technology Limited'
+
+# Windows に既定で入る (初回サインイン時に Store から入るものを含む) アプリのうち使わないもの。OneDrive は Appx ではないので別に消す。
+# Get-AppxPackage -Name に渡すパッケージ名 (ワイルドカード可)。現在のユーザーから消すので管理者権限は要らない。
+# 消すと OS の機能が壊れるもの (Store・Edge・問い合わせ・Xbox の認証や UI の部品等) と、使うもの (フォト・メディアプレーヤー・
+# Terminal・カメラ) は入れない
+$PreinstalledAppxApps = @(
+    'Clipchamp.Clipchamp'
+    'Microsoft.549981C3F5F10' # Cortana
+    'Microsoft.BingNews'
+    'Microsoft.BingSearch'
+    'Microsoft.BingWeather'
+    'Microsoft.Copilot'
+    'Microsoft.GamingApp' # Xbox
+    'Microsoft.Getstarted' # ヒント
+    'Microsoft.M365Companions'
+    'Microsoft.MicrosoftJournal'
+    'Microsoft.MicrosoftOfficeHub' # Microsoft 365 Copilot
+    'Microsoft.MicrosoftPCManager'
+    'Microsoft.MicrosoftPowerBIForWindows'
+    'Microsoft.MicrosoftSolitaireCollection'
+    'Microsoft.MicrosoftStickyNotes'
+    'Microsoft.MSPaint' # ペイント 3D
+    'Microsoft.Office.OneNote'
+    'Microsoft.OutlookForWindows'
+    'Microsoft.Paint'
+    'Microsoft.PCManager'
+    'Microsoft.People'
+    'Microsoft.PowerAutomateDesktop'
+    'Microsoft.ScreenSketch' # Snipping Tool (Win+Shift+S も使えなくなる)
+    'Microsoft.Todos'
+    'Microsoft.Windows.AIHub'
+    'Microsoft.Windows.DevHome'
+    'Microsoft.WindowsAlarms' # クロック
+    'Microsoft.WindowsCalculator'
+    'Microsoft.windowscommunicationsapps' # メールとカレンダー
+    'Microsoft.WindowsFeedbackHub'
+    'Microsoft.WindowsMaps'
+    'Microsoft.WindowsNotepad'
+    'Microsoft.WindowsSoundRecorder'
+    'Microsoft.XboxGameOverlay'
+    'Microsoft.XboxGamingOverlay' # Game Bar
+    'Microsoft.YourPhone' # スマートフォン連携
+    'MicrosoftCorporationII.MicrosoftFamily'
+    'MicrosoftCorporationII.QuickAssist'
+    'MicrosoftWindows.CrossDevice' # スマートフォン連携が使うモバイル デバイスとの連携
+    'MSTeams'
+    # 地域・エディションによって入る他社のアプリ
+    '4DF9E0F8.Netflix'
+    'AdobeSystemsIncorporated.AdobePhotoshopExpress'
+    'AmazonVideo.PrimeVideo'
+    'BytedancePte.Ltd.TikTok'
+    'Disney.37853FC22B2CE' # Disney+
+    'Facebook.Instagram'
+    'FACEBOOK.FACEBOOK'
+    'king.com.CandyCrushSaga'
+    'king.com.CandyCrushSodaSaga'
+    '*LinkedInforWindows' # パッケージ名に publisher の接頭辞が付く
+    'SpotifyAB.SpotifyMusic'
+)
+
+function Install-Mole {
+    # Velopack はユーザー単位で入れ、HKCU の Uninstall にパッケージ ID のキーを作る。導入後の更新はアプリ自身が行う
+    if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Tw93.Mole') {
+        Write-Step 'Mole is already installed. Skipping'
+        return
+    }
+    # PowerShell が x64 エミュレーションで動いていても OS の arch で選ぶ
+    $url = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') {
+        'https://mole.fit/Mole-Setup-arm64.exe'
+    }
+    else {
+        'https://mole.fit/Mole-Setup.exe'
+    }
+    $installer = Join-Path ([System.IO.Path]::GetTempPath()) ("Mole-Setup-" + [System.Guid]::NewGuid().ToString('N') + '.exe')
+    # 1 つの失敗 (ダウンロード・AppLocker による実行の拒否等) で後続のセットアップを止めないよう、警告して続行する
+    try {
+        Write-Step "Installing Mole from $url..."
+        # 5.1 の -TimeoutSec の既定 0 は無期限で、応答しない接続先で apply が止まる
+        Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing -TimeoutSec 60
+        $signature = Get-AuthenticodeSignature -FilePath $installer
+        $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.GetNameInfo('SimpleName', $false) }
+        if ($signature.Status -ne 'Valid' -or $signer -ne $MoleSigner) {
+            Write-Warn "Mole のインストーラーの署名を確かめられないため、実行せずにスキップします (status: $($signature.Status), signer: $signer)。"
+            return
+        }
+        # Start-Process -Wait は子孫のプロセスの終了まで待ち、インストーラーが常駐プロセスを起こすと戻らないため、インストーラー本体だけを待つ。
+        # -Wait なしの Start-Process -PassThru は 5.1 で ExitCode が空になることがあるため、Process を直接使う
+        $process = [System.Diagnostics.Process]::Start($installer, '--silent')
+        # インストーラーが応答しなくなっても後続のセットアップに進めるよう、待つのは 10 分までにする
+        if (-not $process.WaitForExit(600000)) {
+            Write-Warn 'Mole のインストールが 10 分で終わらないため、待たずに続行します。'
+        }
+        elseif ($process.ExitCode -ne 0) {
+            Write-Warn "Mole のインストールが終了コード $($process.ExitCode) で失敗しました。続行します。"
+        }
+    }
+    catch {
+        Write-Warn "Mole のインストールに失敗しました。続行します: $($_.Exception.Message)"
+    }
+    finally {
+        Remove-Item -Path $installer -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Uninstall-OneDrive {
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
         Write-Warn 'winget が見つかりません。OneDrive のアンインストールをスキップします。'
@@ -47,8 +156,13 @@ function Uninstall-OneDrive {
     }
     # プリインストール版は ARP エントリで検出したいため --source は指定しない
     winget list --id Microsoft.OneDrive --exact --accept-source-agreements *> $null
-    if ($LASTEXITCODE -ne 0) {
+    # 0x8A150014 (APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND) だけが未インストールで、ほかはソースの取得失敗等
+    if ($LASTEXITCODE -eq -1978335212) {
         Write-Step 'OneDrive はインストールされていないため、スキップします。'
+        return
+    }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warn "OneDrive の導入状況を winget list で確かめられませんでした (終了コード $LASTEXITCODE)。アンインストールをスキップします。"
         return
     }
     Write-Step 'OneDrive をアンインストールしています...'
@@ -57,6 +171,47 @@ function Uninstall-OneDrive {
     winget uninstall --id Microsoft.OneDrive --exact --accept-source-agreements
     if ($LASTEXITCODE -ne 0) {
         Write-Warn "OneDrive のアンインストールが終了コード $LASTEXITCODE で失敗しました。続行します。"
+    }
+}
+
+# Game Bar (Microsoft.XboxGamingOverlay) を消すと、Win+G・ゲームの起動・コントローラーの接続で Windows が呼ぶ ms-gamebar 等の URL に
+# 対応するアプリが無くなり、アプリを選ぶダイアログが出る。録画とコントローラーからの呼び出しを止め、残る呼び出しは何もしない
+# systray.exe をユーザー単位のハンドラーにして受ける
+function Disable-GameBarIntegration {
+    $dwords = @(
+        @{ Path = 'HKCU:\System\GameConfigStore'; Name = 'GameDVR_Enabled' }
+        @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR'; Name = 'AppCaptureEnabled' }
+        @{ Path = 'HKCU:\Software\Microsoft\GameBar'; Name = 'UseNexusForGameBarEnabled' }
+    )
+    foreach ($dword in $dwords) {
+        # 既存のキーへの New-Item -Force は中の値を消すため、無いときだけ作る
+        if (-not (Test-Path $dword.Path)) { New-Item -Path $dword.Path | Out-Null }
+        New-ItemProperty -Path $dword.Path -Name $dword.Name -Value 0 -PropertyType DWord -Force | Out-Null
+    }
+    foreach ($scheme in 'ms-gamebar', 'ms-gamebarservices', 'ms-gamingoverlay') {
+        $key = "HKCU:\Software\Classes\$scheme"
+        New-Item -Path "$key\shell\open\command" -Force | Out-Null
+        New-ItemProperty -Path $key -Name '(Default)' -Value "URL:$scheme" -Force | Out-Null
+        New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -Force | Out-Null
+        New-ItemProperty -Path $key -Name 'NoOpenWith' -Value '' -Force | Out-Null
+        New-ItemProperty -Path "$key\shell\open\command" -Name '(Default)' -Value '%SystemRoot%\System32\systray.exe' `
+            -PropertyType ExpandString -Force | Out-Null
+    }
+    Write-Step 'Game Bar の呼び出しを無効にしました。'
+}
+
+function Uninstall-PreinstalledAppxApps {
+    foreach ($name in $PreinstalledAppxApps) {
+        # 1 つの失敗 (システムが保護するパッケージ等) で apply 全体を止めないよう、警告して続行する
+        try {
+            foreach ($package in @(Get-AppxPackage -Name $name)) {
+                Write-Step "Removing $($package.Name)..."
+                Remove-AppxPackage -Package $package.PackageFullName
+            }
+        }
+        catch {
+            Write-Warn "$name の削除に失敗しました。続行します: $($_.Exception.Message)"
+        }
     }
 }
 
@@ -209,7 +364,10 @@ function Main {
         return
     }
     Uninstall-OneDrive
+    Uninstall-PreinstalledAppxApps
+    Disable-GameBarIntegration
     Install-GuiApps
+    Install-Mole
     Set-PowerToysSettings
     Open-DefaultAppsSettings
     Set-DefaultInputMethod
