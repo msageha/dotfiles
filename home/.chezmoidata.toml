@@ -5,9 +5,9 @@ user = "msageha"
 # コーディングエージェント設定が参照する MCP server のバージョン pin (`# renovate:` 注釈で renovate が更新する)
 [mcp]
 # renovate: datasource=npm depName=@upstash/context7-mcp
-context7 = "4.9.1"
+context7 = "4.9.2"
 # renovate: datasource=npm depName=chrome-devtools-mcp
-chromeDevtools = "1.14.0"
+chromeDevtools = "1.15.0"
 # renovate: datasource=npm depName=@playwright/mcp
 playwright = "0.0.86"
 # renovate: datasource=npm depName=@drawio/mcp
