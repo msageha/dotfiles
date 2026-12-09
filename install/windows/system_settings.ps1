@@ -199,7 +199,8 @@ function Disable-BitLockerProtection {
         return
     }
 
-    $command = 'Get-BitLockerVolume | Where-Object { $_.VolumeStatus -ne ''FullyDecrypted'' } | Disable-BitLocker | Out-Null'
+    # 昇格先は $ErrorActionPreference = 'Stop' で動くので、1 つのボリュームの失敗で残りを止めないよう、全てを試してから失敗を終了コードで返す
+    $command = 'Get-BitLockerVolume | Where-Object { $_.VolumeStatus -ne ''FullyDecrypted'' } | Disable-BitLocker -ErrorAction Continue -ErrorVariable failures | Out-Null; if ($failures) { exit 1 }'
     if (Invoke-ElevatedPowerShell $command 'BitLocker の無効化') {
         Write-Step 'BitLocker の無効化を開始しました (復号はバックグラウンドで継続されます)。'
     }
