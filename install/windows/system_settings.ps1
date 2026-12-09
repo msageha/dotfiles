@@ -12,11 +12,14 @@ function Set-RegistryDword([string]$Path, [string]$Name, [int]$Value) {
 }
 
 # UAC 昇格した別プロセスの powershell で $Command を実行し、完了を待って成否を返す。
-# Start-Process -Wait は子の非 0 終了では throw しないため、終了コードも見る
+# Start-Process -Wait は子の非 0 終了では throw しないため、終了コードも見る。
+# 子のプロセスにはこのスクリプトの $ErrorActionPreference が引き継がれず、コマンドレットの失敗が終了コードに出ないため、子でも Stop にする。
+# Start-Process は ArgumentList を引用せずに連結し、子のコマンドラインの分割で空白や引用符が崩れるため、-EncodedCommand で渡す
 function Invoke-ElevatedPowerShell([string]$Command, [string]$Subject) {
     Write-Step "${Subject}には管理者権限が必要なため、UAC 昇格して実行します..."
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("`$ErrorActionPreference = 'Stop'; $Command"))
     try {
-        $process = Start-Process -FilePath 'powershell' -ArgumentList @('-NoProfile', '-Command', $Command) -Verb RunAs -Wait -PassThru
+        $process = Start-Process -FilePath 'powershell' -ArgumentList @('-NoProfile', '-EncodedCommand', $encoded) -Verb RunAs -Wait -PassThru
     }
     catch {
         Write-Warn "${Subject}に失敗しました (UAC がキャンセルされた可能性があります): $($_.Exception.Message)"
@@ -202,6 +205,36 @@ function Disable-BitLockerProtection {
     }
 }
 
+function Set-SearchIndexExclusions {
+    # コーディングエージェントが会話の履歴・ログを書くディレクトリを、エクスプローラーとスタートメニューの検索に出さない。
+    # フォルダーの「インデックスを作成しない」属性 (FILE_ATTRIBUTE_NOT_CONTENT_INDEXED) ではファイル名が索引に残るため、
+    # Windows Search のポリシー「Prevent indexing certain paths」で除外する。ファイルシステムのパスはマシン側 (HKLM) でしか効かず、
+    # 書き込みに昇格が要るので、毎回 UAC ダイアログを出さないよう未設定のパスがあるときだけ昇格する
+    $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search\PreventIndexingCertainPaths'
+    $paths = @('.claude', '.codex', '.gemini', '.grok') | ForEach-Object { 'file:///' + (Join-Path $env:USERPROFILE $_) + '\*' }
+    $missing = @($paths | Where-Object { (Get-RegistryValueOrNull $key $_) -ne $_ })
+    if ($missing.Count -eq 0) {
+        Write-Step 'エージェントのディレクトリは既に検索の索引から除外されているため、スキップします。'
+        return
+    }
+
+    # PowerShell は ' 以外 (U+2018・U+2019 等) も単一引用符として扱うため、引用符の判定は標準の escape に任せる
+    $quoted = ($missing | ForEach-Object { "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($_) + "'" }) -join ','
+    # 既存のキーに New-Item -Force を使うと、ほかの除外パスごと値が消えるため、無いときだけ作る。
+    # 稼働中の Windows Search を再起動して、ポリシーを読み直させる
+    $command = "if (-not (Test-Path '$key')) { New-Item -Path '$key' -Force | Out-Null }; " +
+        "foreach (`$path in @($quoted)) { New-ItemProperty -Path '$key' -Name `$path -Value `$path -PropertyType String -Force | Out-Null }; " +
+        "Get-Service WSearch -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running' | Restart-Service"
+    if (Test-IsAdmin) {
+        Write-Step 'エージェントのディレクトリを検索の索引から除外しています...'
+        & ([scriptblock]::Create($command))
+        return
+    }
+    if (Invoke-ElevatedPowerShell $command '検索の索引からの除外') {
+        Write-Step 'エージェントのディレクトリを検索の索引から除外しました。'
+    }
+}
+
 function Set-StartMenuSettings {
     Write-Step 'スタートメニューの設定を行っています...'
     $start = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start'
@@ -234,6 +267,7 @@ function Main {
     Enable-DeveloperMode
     Disable-BitLockerProtection
     Set-StartMenuSettings
+    Set-SearchIndexExclusions
     Restart-Explorer
 }
 
