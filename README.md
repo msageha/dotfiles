@@ -51,6 +51,7 @@ macOS / Linux で `skip_secrets=false` を選ぶときは、先に SSH 秘密鍵
 OS の設定も書き換わる。
 macOS では Dock のアプリを決まったものだけに並べ直し、Finder やキーボード等の設定を変える。
 Windows (`skip_windows_extras=false`) では OneDrive・Copilot など既定で入る不要なアプリ (一覧は `install/windows/apps.ps1`) をアンインストールし、システムドライブで BitLocker が有効なら全ドライブの BitLocker を無効にする。
+コーディングエージェントが会話の履歴やログを書くディレクトリ (`%USERPROFILE%` 直下の `.claude`・`.codex`・`.gemini`・`.grok`) は、Windows Search の索引から外し、エクスプローラーやスタートメニューの検索に出さない (マシン全体のポリシーに書くので、未設定のときは UAC の確認が出る)。
 
 初回は次の項目を聞かれる (macOS ではほかにコンピュータ名も聞かれる)。
 既定はどれも `true` (最小構成) なので、手元の開発マシンでは `false` を選ぶ。
