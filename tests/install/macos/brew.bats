@@ -21,16 +21,13 @@ function setup() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"Skipping formula tools"* ]]
     [[ "$output" != *"Installing formula packages"* ]]
-    [[ "$output" != *"Installing coding agent casks"* ]]
     [[ "$output" != *"Installing cask packages"* ]]
 }
 
-@test "[install/macos] brew - SKIP_CLI_TOOLS=false / SKIP_GUI_TOOLS=true installs coding agent casks" {
-    # CLI あり GUI なし構成でも coding agent は Debian 側 (coding_agent.sh) と同様に導入する。
+@test "[install/macos] brew - SKIP_CLI_TOOLS=false / SKIP_GUI_TOOLS=true skips casks" {
     # CI では cask 全体が early return するため、CI を外して gating 自体を検証する。
     run env -u CI SKIP_CLI_TOOLS=false SKIP_GUI_TOOLS=true bash -c 'brew() { :; }; source '"${SCRIPT_PATH}"'; install_packages'
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Installing coding agent casks"* ]]
     [[ "$output" == *"Skipping cask packages"* ]]
     [[ "$output" != *"Installing cask packages"* ]]
 }

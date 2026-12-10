@@ -12,9 +12,10 @@ repos:
         args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
         stages: [pre-commit]
+      # modify_ と .chezmoitemplates/ は Go テンプレート構文を含み YAML / JSON として不正なため除外する
       - id: check-yaml
+        exclude: ^home/(\.chezmoitemplates/|(.+/)?modify_)
       - id: check-json
-        # Go テンプレート構文を含み JSON として不正なため除外する
         exclude: ^home/(\.chezmoitemplates/|(.+/)?modify_)
       - id: check-toml
         exclude: ^home/((dot_codex|private_dot_codex-private|dot_grok)/modify_private_config\.toml|\.chezmoiexternal\.toml|\.chezmoitemplates/)
@@ -76,7 +77,7 @@ repos:
         always_run: true
         stages: [pre-push]
   - repo: https://github.com/crate-ci/typos
-    rev: 276087d9a4f06398b3e04825487805e2d7375888 # frozen: v1.52.2
+    rev: 530a344fe896d73d3051f14d9985d10463c95fba # frozen: v1.53.0
     hooks:
       - id: typos
         stages: [pre-commit]

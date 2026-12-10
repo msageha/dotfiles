@@ -23,4 +23,18 @@ function Get-RegistryValueOrNull([string]$Path, [string]$Name) {
     }
 }
 
+# アプリのダウンロード等で数十分かかり、SSH 越しの操作はスリープまでのアイドル時間を延ばさないため、途中でスリープすると
+# 接続ごと中断される。呼び出したプロセスが終わるまでスリープを止める (ES_CONTINUOUS | ES_SYSTEM_REQUIRED。終了で解除される)。
+# 5.1 は 0x80000001 を負の Int32 として読み uint に変換できないので、L で Int64 にする
+function Disable-SleepUntilExit {
+    Add-Type @'
+using System.Runtime.InteropServices;
+public class ChezmoiPower {
+    [DllImport("kernel32.dll")]
+    public static extern uint SetThreadExecutionState(uint esFlags);
+}
+'@
+    [ChezmoiPower]::SetThreadExecutionState(0x80000001L) | Out-Null
+}
+
 $script:DotfilesLibLoaded = $true
