@@ -11,11 +11,25 @@ function Set-RegistryDword([string]$Path, [string]$Name, [int]$Value) {
     New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType DWord -Force | Out-Null
 }
 
-# UAC 昇格した別プロセスの powershell で $Command を実行し、完了を待って成否を返す。
-# Start-Process -Wait は子の非 0 終了では throw しないため、終了コードも見る。
-# 子のプロセスにはこのスクリプトの $ErrorActionPreference が引き継がれず、コマンドレットの失敗が終了コードに出ないため、子でも Stop にする。
-# Start-Process は ArgumentList を引用せずに連結し、子のコマンドラインの分割で空白や引用符が崩れるため、-EncodedCommand で渡す
-function Invoke-ElevatedPowerShell([string]$Command, [string]$Subject) {
+# $Command を管理者権限で実行して成否を返す。管理者でなければ UAC 昇格した別プロセスの powershell で実行する。
+# 失敗しても後続の設定を続けられるよう、どちらの経路でも throw せずに警告して $false を返す。
+# $Command はどちらの経路でも $ErrorActionPreference = 'Stop' で動く。管理者のときはこのスクリプトの中で動き、exit はスクリプトごと終えるので、失敗は throw で伝える
+function Invoke-AsAdministrator([string]$Command, [string]$Subject) {
+    if (Test-IsAdmin) {
+        Write-Step "${Subject}を実行しています..."
+        try {
+            & ([scriptblock]::Create($Command)) | Out-Null
+        }
+        catch {
+            Write-Warn "${Subject}に失敗しました: $($_.Exception.Message)"
+            return $false
+        }
+        return $true
+    }
+
+    # Start-Process -Wait は子の非 0 終了では throw しないため、終了コードも見る。
+    # 子のプロセスにはこのスクリプトの $ErrorActionPreference が引き継がれず、コマンドレットの失敗が終了コードに出ないため、子でも Stop にする。
+    # Start-Process は ArgumentList を引用せずに連結し、子のコマンドラインの分割で空白や引用符が崩れるため、-EncodedCommand で渡す
     Write-Step "${Subject}には管理者権限が必要なため、UAC 昇格して実行します..."
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("`$ErrorActionPreference = 'Stop'; $Command"))
     try {
@@ -127,11 +141,21 @@ function Set-PowerSettings {
         Write-Warn 'powercfg が見つかりません。電源設定をスキップします。'
         return
     }
-    # 値は分単位
-    powercfg /change monitor-timeout-ac 5
-    powercfg /change monitor-timeout-dc 5
-    powercfg /change standby-timeout-ac 15
-    powercfg /change standby-timeout-dc 15
+    # 値は分単位 (0 は無効)。スリープ・休止状態の間は RDP・SSH で接続できないため、AC 電源では操作が無くても
+    # どちらにも入らない (休止状態までの時間はスリープとは別の設定)。ふたを閉じたときの動作は変えない
+    $timeouts = [ordered]@{
+        'monitor-timeout-ac'   = 5
+        'monitor-timeout-dc'   = 5
+        'standby-timeout-ac'   = 0
+        'hibernate-timeout-ac' = 0
+        'standby-timeout-dc'   = 15
+    }
+    foreach ($setting in $timeouts.Keys) {
+        powercfg /change $setting $timeouts[$setting]
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn "電源設定 $setting の変更が終了コード $LASTEXITCODE で失敗しました。続行します。"
+        }
+    }
 }
 
 function Set-ClipboardSettings {
@@ -157,16 +181,65 @@ function Enable-DeveloperMode {
         return
     }
 
-    if (Test-IsAdmin) {
-        Write-Step '開発者モードを有効化しています...'
-        New-Item -Path $path -Force | Out-Null
-        Set-RegistryDword $path 'AllowDevelopmentWithoutDevLicense' 1
+    $command = "New-Item -Path '$path' -Force | Out-Null; New-ItemProperty -Path '$path' -Name AllowDevelopmentWithoutDevLicense -Value 1 -PropertyType DWord -Force | Out-Null"
+    if (Invoke-AsAdministrator $command '開発者モードの有効化') {
+        Write-Step '開発者モードを有効化しました。'
+    }
+}
+
+function Enable-RemoteDesktop {
+    # Home エディション (EditionID が Core*) は RDP のホストになれず、設定しても接続を受け付けない
+    $edition = Get-RegistryValueOrNull 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID'
+    if ($edition -like 'Core*') {
+        Write-Warn "このエディション ($edition) はリモートデスクトップのホストに対応していないため、スキップします。"
         return
     }
 
-    $command = "New-Item -Path '$path' -Force | Out-Null; New-ItemProperty -Path '$path' -Name AllowDevelopmentWithoutDevLicense -Value 1 -PropertyType DWord -Force | Out-Null"
-    if (Invoke-ElevatedPowerShell $command '開発者モードの有効化') {
-        Write-Step '開発者モードを有効化しました。'
+    $path = 'HKLM:\System\CurrentControlSet\Control\Terminal Server'
+    # 接続に要る組み込みルールだけを、言語に依存しない名前で指定する (同じグループの Shadow ルールは有効にしない)。
+    # 信頼しないネットワーク (Public) からは受け付けないよう、プロファイルを Domain, Private に書き換えてから有効にする
+    $firewallRules = @('RemoteDesktop-UserMode-In-TCP', 'RemoteDesktop-UserMode-In-UDP')
+    $firewallProfile = 'Domain, Private'
+
+    # 毎回 UAC ダイアログを出さないよう未設定のときだけ昇格する。
+    # 一般ユーザーでは Firewall の参照が拒否されうるので、読めなければ未設定として昇格先で更新する
+    $rules = @(Get-NetFirewallRule -Name $firewallRules -ErrorAction SilentlyContinue -ErrorVariable firewallError)
+    $rulesReady = -not $firewallError -and -not ($rules | Where-Object { $_.Enabled -ne 'True' -or $_.Profile -ne $firewallProfile })
+    if ((Get-RegistryValueOrNull $path 'fDenyTSConnections') -eq 0 -and $rulesReady) {
+        Write-Step 'リモートデスクトップは既に有効なため、スキップします。'
+        return
+    }
+
+    # Firewall の更新が失敗したときに Public から接続できる状態を残さないよう、Firewall を先に更新する
+    $ruleList = ($firewallRules | ForEach-Object { "'$_'" }) -join ', '
+    $command = "Set-NetFirewallRule -Name $ruleList -Profile '$firewallProfile' -Enabled True; Set-ItemProperty -Path '$path' -Name fDenyTSConnections -Value 0"
+    if (Invoke-AsAdministrator $command 'リモートデスクトップの有効化') {
+        Write-Step 'リモートデスクトップを有効化しました。'
+    }
+}
+
+function Enable-SshServer {
+    $firewallRule = 'OpenSSH-Server-In-TCP'
+    $firewallProfile = 'Domain, Private'
+
+    # RDP と同じく未設定のときだけ昇格し、一般ユーザーで Firewall を読めなければ未設定とみなす
+    $service = Get-Service sshd -ErrorAction SilentlyContinue
+    $rule = Get-NetFirewallRule -Name $firewallRule -ErrorAction SilentlyContinue -ErrorVariable firewallError
+    $ready = $service -and $service.StartType -eq 'Automatic' -and $service.Status -eq 'Running' -and
+        -not $firewallError -and $rule.Enabled -eq 'True' -and $rule.Profile -eq $firewallProfile
+    if ($ready) {
+        Write-Step 'SSH サーバーは既に有効なため、スキップします。'
+        return
+    }
+
+    # 導入時に作られる Firewall ルールが Public を許可していても受け付けないよう、sshd を起動する前に Domain, Private に限る。
+    # ルールが無ければ同じ名前で作る
+    $command = "if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) { Add-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0' | Out-Null }; " +
+        "if (Get-NetFirewallRule -Name '$firewallRule' -ErrorAction SilentlyContinue) { Set-NetFirewallRule -Name '$firewallRule' -Profile '$firewallProfile' -Enabled True } " +
+        "else { New-NetFirewallRule -Name '$firewallRule' -DisplayName 'OpenSSH Server (sshd)' -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow -Profile '$firewallProfile' | Out-Null }; " +
+        'Set-Service sshd -StartupType Automatic; Start-Service sshd'
+    if (Invoke-AsAdministrator $command 'SSH サーバーの有効化') {
+        Write-Step 'SSH サーバーを有効化しました。'
     }
 }
 
@@ -187,21 +260,15 @@ function Disable-BitLockerProtection {
         return
     }
 
-    # Disable-BitLocker は復号をバックグラウンドで開始して即座に戻るため、-Wait しても apply は長時間ブロックされない
-    if (Test-IsAdmin) {
-        if (-not (Get-Command Disable-BitLocker -ErrorAction SilentlyContinue)) {
-            Write-Warn 'Disable-BitLocker が見つかりません (Home エディション等)。設定アプリの「デバイスの暗号化」から手動で無効化してください。'
-            return
-        }
-        Write-Step 'BitLocker を無効化しています...'
-        Get-BitLockerVolume | Where-Object { $_.VolumeStatus -ne 'FullyDecrypted' } | Disable-BitLocker | Out-Null
-        Write-Step 'BitLocker の無効化を開始しました (復号はバックグラウンドで継続されます)。'
+    if (-not (Get-Command Disable-BitLocker -ErrorAction SilentlyContinue)) {
+        Write-Warn 'Disable-BitLocker が見つかりません (Home エディション等)。設定アプリの「デバイスの暗号化」から手動で無効化してください。'
         return
     }
 
-    # 昇格先は $ErrorActionPreference = 'Stop' で動くので、1 つのボリュームの失敗で残りを止めないよう、全てを試してから失敗を終了コードで返す
-    $command = 'Get-BitLockerVolume | Where-Object { $_.VolumeStatus -ne ''FullyDecrypted'' } | Disable-BitLocker -ErrorAction Continue -ErrorVariable failures | Out-Null; if ($failures) { exit 1 }'
-    if (Invoke-ElevatedPowerShell $command 'BitLocker の無効化') {
+    # Disable-BitLocker は復号をバックグラウンドで開始して即座に戻るため、昇格先の終了を待っても apply は長時間ブロックされない。
+    # 1 つのボリュームの失敗で残りを止めないよう、全てを試してから失敗を throw で返す
+    $command = 'Get-BitLockerVolume | Where-Object { $_.VolumeStatus -ne ''FullyDecrypted'' } | Disable-BitLocker -ErrorAction Continue -ErrorVariable failures | Out-Null; if ($failures) { throw $failures[0] }'
+    if (Invoke-AsAdministrator $command 'BitLocker の無効化') {
         Write-Step 'BitLocker の無効化を開始しました (復号はバックグラウンドで継続されます)。'
     }
 }
@@ -226,12 +293,7 @@ function Set-SearchIndexExclusions {
     $command = "if (-not (Test-Path '$key')) { New-Item -Path '$key' -Force | Out-Null }; " +
         "foreach (`$path in @($quoted)) { New-ItemProperty -Path '$key' -Name `$path -Value `$path -PropertyType String -Force | Out-Null }; " +
         "Get-Service WSearch -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running' | Restart-Service"
-    if (Test-IsAdmin) {
-        Write-Step 'エージェントのディレクトリを検索の索引から除外しています...'
-        & ([scriptblock]::Create($command))
-        return
-    }
-    if (Invoke-ElevatedPowerShell $command '検索の索引からの除外') {
+    if (Invoke-AsAdministrator $command '検索の索引からの除外') {
         Write-Step 'エージェントのディレクトリを検索の索引から除外しました。'
     }
 }
@@ -266,6 +328,8 @@ function Main {
     Set-ClipboardSettings
     Set-KeyboardSettings
     Enable-DeveloperMode
+    Enable-RemoteDesktop
+    Enable-SshServer
     Disable-BitLockerProtection
     Set-StartMenuSettings
     Set-SearchIndexExclusions

@@ -52,6 +52,10 @@ OS の設定も書き換わる。
 macOS では Dock のアプリを決まったものだけに並べ直し、Finder やキーボード等の設定を変える。
 Windows (`skip_windows_extras=false`) では OneDrive・Copilot など既定で入る不要なアプリ (一覧は `install/windows/apps.ps1`) をアンインストールし、システムドライブで BitLocker が有効なら全ドライブの BitLocker を無効にする。
 コーディングエージェントが会話の履歴やログを書くディレクトリ (`%USERPROFILE%` 直下の `.claude`・`.codex`・`.gemini`・`.grok`) は、Windows Search の索引から外し、エクスプローラーやスタートメニューの検索に出さない (マシン全体のポリシーに書くので、未設定のときは UAC の確認が出る)。
+別の PC から接続できるよう、リモートデスクトップ (RDP。Home 以外のエディション) と OpenSSH Server (`sshd`) を有効にする (未設定のときは UAC の確認が出る)。
+どちらも受信を許可する Windows Firewall のルールは Domain / Private プロファイルに限るので、接続を受けるネットワークは「プライベート」にしておく。
+`sshd` には公開鍵を配置せず認証の設定も変えないので、既定ではログインに Windows のパスワードを使う。
+AC 電源では、操作が無くてもスリープ・休止状態に入らない (ふたを閉じたときの動作は変えない)。
 
 初回は次の項目を聞かれる (macOS ではほかにコンピュータ名も聞かれる)。
 既定はどれも `true` (最小構成) なので、手元の開発マシンでは `false` を選ぶ。
