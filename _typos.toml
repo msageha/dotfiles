@@ -9,3 +9,7 @@ PN = "PN"
 Fom = "Fom"
 # EZA_COLORS のキー (その他の種類のファイルの user execute)
 ue = "ue"
+
+[default.extend-identifiers]
+# LinkedIn の Windows アプリのパッケージ名そのものの綴り
+LinkedInforWindows = "LinkedInforWindows"

@@ -5,9 +5,9 @@ user = "msageha"
 # コーディングエージェント設定が参照する MCP server のバージョン pin (`# renovate:` 注釈で renovate が更新する)
 [mcp]
 # renovate: datasource=npm depName=@upstash/context7-mcp
-context7 = "4.9.1"
+context7 = "4.9.2"
 # renovate: datasource=npm depName=chrome-devtools-mcp
-chromeDevtools = "1.14.0"
+chromeDevtools = "1.15.0"
 # renovate: datasource=npm depName=@playwright/mcp
 playwright = "0.0.86"
 # renovate: datasource=npm depName=@drawio/mcp
@@ -115,7 +115,7 @@ vault = "gbprko7eo2rpxq2jgtdq3hxmly"
 
 [ssh_keys.items]
 git_msageha = { path = "git_msageha", item = "ssh-git_msageha" }
-mzk_macos = { path = "mzk/macos", item = "ssh-mzk-macos" }
+mzk_mzk = { path = "mzk/mzk", item = "ssh-mzk-mzk" }
 mzk_openclaw = { path = "mzk/openclaw", item = "ssh-mzk-openclaw" }
 mzk_proxmox = { path = "mzk/proxmox", item = "ssh-mzk-proxmox" }
 parents_freshtomato = { path = "parents/freshtomato", item = "ssh-parents-freshtomato" }
