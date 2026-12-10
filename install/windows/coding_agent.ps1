@@ -29,13 +29,18 @@ function Get-GitHubReleaseExecutable([string]$Repo, [string]$Tag, [string]$Asset
     $dir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
     New-Item -ItemType Directory -Path $dir | Out-Null
     $zip = Join-Path $dir $Asset
-    Invoke-WebRequest -Uri $meta.browser_download_url -OutFile $zip -UseBasicParsing
-    $actual = 'sha256:' + (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-    if ($actual -ne $meta.digest) {
-        Remove-Item $dir -Recurse -Force
-        throw "Checksum mismatch for $Asset ($Repo $Tag): expected $($meta.digest), got $actual"
+    try {
+        Invoke-WebRequest -Uri $meta.browser_download_url -OutFile $zip -UseBasicParsing
+        $actual = 'sha256:' + (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+        if ($actual -ne $meta.digest) {
+            throw "Checksum mismatch for $Asset ($Repo $Tag): expected $($meta.digest), got $actual"
+        }
+        Expand-Archive -Path $zip -DestinationPath $dir -Force
     }
-    Expand-Archive -Path $zip -DestinationPath $dir -Force
+    catch {
+        Remove-Item $dir -Recurse -Force
+        throw
+    }
     Join-Path $dir $Executable
 }
 

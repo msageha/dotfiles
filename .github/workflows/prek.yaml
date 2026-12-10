@@ -16,8 +16,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # Renovate の lock file maintenance を猶予の判定なしで自動マージするので、mise.lock の版と配布物が変わらないことを
-      # この必須チェックで守る。mise.lock から入れるツールに検査を任せないよう、ツールの導入より前に runner の Python で回す
+      # 自動マージする Renovate の PR では mise-lock workflow が公開日時を判定せずに mise.lock を作り直すので、同じ版の配布物が
+      # 変わらないことをこの必須チェックで守る。mise.lock から入れるツールに検査を任せないよう、ツールの導入より前に runner の Python で回す
       - name: Fetch base branch
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
 

@@ -1,4 +1,4 @@
-# 版は exact version で書く。Renovate の lock file maintenance を猶予の判定なしで自動マージするため (.github/scripts/check_mise_lock.py が検査する)
+# 版は exact version で書く。mise lock が公開日時を判定せずに版を選ばないようにするため (.github/scripts/check_mise_lock.py が検査する)
 [tools]
 actionlint = "1.7.12"
 # renovate: datasource=github-releases depName=FiloSottile/age extractVersion=^v?(?<version>.+)

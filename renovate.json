@@ -4,9 +4,6 @@
     "config:recommended",
     "helpers:pinGitHubActionDigests"
   ],
-  "lockFileMaintenance": {
-    "enabled": true
-  },
   "minimumReleaseAge": "7 days",
   "gitIgnoredAuthors": ["github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
@@ -28,14 +25,6 @@
         "patch",
         "minor"
       ],
-      "automerge": true
-    },
-    {
-      "description": "lock file maintenance は更新後の版の公開日時を持たず、Renovate は minimumReleaseAge を判定できない (設定したままだと renovate/stability-days が pending のまま止まる)。lockfile は mise.lock だけで、.github/scripts/check_mise_lock.py が CI で mise.toml の版を exact version に限り、同じ版の checksum の変更を拒むので、lock file maintenance は版も配布物も変えられない。版を上げる PR は minimumReleaseAge で判定済みなので、ここでは判定を外して CI green なら自動マージする",
-      "matchUpdateTypes": [
-        "lockFileMaintenance"
-      ],
-      "minimumReleaseAge": null,
       "automerge": true
     },
     {
