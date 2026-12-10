@@ -156,13 +156,17 @@ macOS / Linux では、パッケージを悪性パッケージを遮断する [T
 Go (`GOPROXY`) はどの構成でも、npm / pip / uv は `skip_cli_tools=false` のときだけ設定する。
 Go は Takumi Guard から取得できないものを直接取りに行かないので、private module は `go env -w GOPRIVATE=<pattern>` で設定する (apply は `go env -w` で足した設定を残す)。
 
-`skip_cli_tools=false` のときは、npm / pnpm / uv に、公開から 7 日 (`home/.chezmoidata.toml` の `packages.minimumReleaseAgeDays`) 経っていない版を入れない猶予も設定する。
+公開から 7 日 (`home/.chezmoidata.toml` の `packages.minimumReleaseAgeDays`) 経っていない版を入れない猶予も設定する。npm / pnpm / pip / uv は `skip_cli_tools=false` のときだけ、mise は `skip_cli_tools` によらず global の設定に入れる。
 
 - npm と uv は、lockfile にある版はそのまま使い、新しく解決する版にだけ猶予をかける。uv の猶予は Takumi Guard の index から取る package にだけかかる (プロジェクトが指定した別の index には効かない)。
+- mise は、`latest` や `node = "26"` のような版の解決にだけ猶予をかけ、exact version の指定と `mise.lock` にある版には効かない。公開日時を返さない backend の版にも効かない。
 - pnpm は、lockfile に猶予中の版があると install を止める。
+- pip は index ごとに猶予を外せず、公開日時を返さない index (private registry 等) では install が止まる。日数の形式は pip 26.1 以降が読み、pip 26.0 は `install` や `list` などがエラーで止まる (それより前の pip は設定を無視する)。
 - npm と pnpm の猶予は registry が返す公開日時で判定するので、公開日時を返さない registry (private registry 等) の package には効かない。
-- 猶予中の版がすぐ要るとき、npm はその実行に `--min-release-age=0` を付ける。pnpm と uv では、その実行だけ外しても次の install や lock で止まるか版が戻るので、プロジェクトに例外を書く (pnpm は `pnpm-workspace.yaml` の `minimumReleaseAgeExclude` に `- "<package>"`、uv は `pyproject.toml` の `[tool.uv.exclude-newer-package]` に `"<package>" = false`)。
-- pip と Go には設定しない。pip は index ごとに猶予を外せず、公開日時を返さない index (private registry 等) で install が止まるため。Go の `go` コマンドには猶予の設定が無いため。
+- 猶予中の版がすぐ要るとき、npm はその実行に `--min-release-age=0`、pip は `--uploaded-prior-to P0D` を付け、mise は `MISE_MINIMUM_RELEASE_AGE=0s` を環境変数で渡す。pnpm と uv では、その実行だけ外しても次の install や lock で止まるか版が戻るので、プロジェクトに例外を書く (pnpm は `pnpm-workspace.yaml` の `minimumReleaseAgeExclude` に `- "<package>"`、uv は `pyproject.toml` の `[tool.uv.exclude-newer-package]` に `"<package>" = false`)。
+- Go の `go` コマンドには猶予の設定が無いので設定しない。
+
+コーディングエージェントの CLI (Claude Code / Codex / Antigravity) と、Linux で入れる mise 本体は、`home/.chezmoidata.toml` で版を固定し、Renovate が公開から 7 日経った版に上げる。CLI の自己更新は止めているので、`claude update` などで上げず、Renovate の PR を待つ。macOS / Linux では CLI を mise で入れる。
 
 ### SSH 秘密鍵
 

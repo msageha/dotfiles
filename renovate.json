@@ -4,9 +4,6 @@
     "config:recommended",
     "helpers:pinGitHubActionDigests"
   ],
-  "lockFileMaintenance": {
-    "enabled": true
-  },
   "minimumReleaseAge": "7 days",
   "gitIgnoredAuthors": ["github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
@@ -28,14 +25,6 @@
         "patch",
         "minor"
       ],
-      "automerge": true
-    },
-    {
-      "description": "lock file maintenance は更新後の版の公開日時を持たず、Renovate は minimumReleaseAge を判定できない (設定したままだと renovate/stability-days が pending のまま止まる)。猶予期間の判定を外し、7 日の猶予は lockfile を作り直す package manager に守らせる (mise.toml の minimum_release_age)。そのうえで CI green を条件に自動マージする",
-      "matchUpdateTypes": [
-        "lockFileMaintenance"
-      ],
-      "minimumReleaseAge": null,
       "automerge": true
     },
     {

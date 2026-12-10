@@ -26,13 +26,6 @@ formulae=(
     wget
 )
 
-# cask で配布される CLI なので、SKIP_GUI_TOOLS ではなく SKIP_CLI_TOOLS で制御する
-casks_coding_agents=(
-    antigravity-cli
-    claude-code@latest
-    codex
-)
-
 casks=(
     1password
     1password-cli
@@ -66,12 +59,6 @@ casks=(
     xcodes-app
 )
 
-# antigravity-cli は agy が /opt/homebrew/bin/agy を自分で上書きして更新するため、brew upgrade が
-# "Error: It seems there is already a Binary at '/opt/homebrew/bin/agy'" で失敗する。更新は agy に任せる
-upgrade_exclude=(
-    antigravity-cli
-)
-
 function install_brew() {
     if command -v brew &>/dev/null; then
         log_step "Homebrew is already installed."
@@ -103,17 +90,10 @@ function install_packages() {
         brew install "${formulae[@]}"
     fi
 
-    # cask (GUI アプリ・自己更新型 CLI) の導入は時間がかかり GUI を伴うため CI ではスキップする
+    # cask (GUI アプリ) の導入は時間がかかり GUI を伴うため CI ではスキップする
     if [ -n "${CI:-}" ]; then
         log_step "CI 環境のため cask のインストールをスキップします。"
         return 0
-    fi
-
-    if [ "$SKIP_CLI_TOOLS" = "true" ]; then
-        log_step "Skipping coding agent casks (SKIP_CLI_TOOLS=true)."
-    else
-        log_step "Installing coding agent casks..."
-        brew install --cask "${casks_coding_agents[@]}"
     fi
 
     if [ "$SKIP_GUI_TOOLS" = "true" ]; then
@@ -131,17 +111,7 @@ function upgrade() {
         return 0
     fi
     log_step "Upgrading packages..."
-
-    local exclude_pattern outdated
-    exclude_pattern="$(printf '%s\n' "${upgrade_exclude[@]}")"
-    outdated="$(brew outdated --quiet | grep -vxF "$exclude_pattern" || true)"
-    if [ -z "$outdated" ]; then
-        log_step "更新対象のパッケージはありません。"
-        return 0
-    fi
-    # 改行区切りの名前を word splitting で個別の引数にする
-    # shellcheck disable=SC2086
-    brew upgrade $outdated
+    brew upgrade
 }
 
 function cleanup() {

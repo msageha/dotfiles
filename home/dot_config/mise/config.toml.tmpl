@@ -7,6 +7,10 @@ minimum_release_age = "{{ .packages.minimumReleaseAgeDays }}d"
 show_env = true
 show_tools = false
 
+[env]
+# agy (Antigravity CLI) の自己更新を止め、下の [tools] で固定した版に留める。mise の shim はシェルを介さない起動でも [env] を渡す
+AGY_CLI_DISABLE_AUTO_UPDATE = "true"
+
 [tools]
 # renovate: datasource=github-releases depName=direnv/direnv extractVersion=^v(?<version>\S+)
 direnv = "2.38.2"
@@ -71,6 +75,10 @@ glab = "1.134.0"
 # fnox が補完の生成 (fnox completion) で usage を呼ぶ
 # renovate: datasource=github-releases depName=jdx/usage extractVersion=^v?(?<version>.+)
 usage = "7.5.0"
+# 版は Windows と共有するので .chezmoidata.toml の coding_agents に置く
+claude = "{{ .coding_agents.claude }}"
+codex = "{{ .coding_agents.codex }}"
+agy = "{{ .coding_agents.agy }}"
 {{ end -}}
 {{/* 言語ランタイム / LSP サーバーは重いため、skip_cli_tools=false を明示した環境でだけ入れる (dig の既定 true) */ -}}
 {{ if not (dig "skip_cli_tools" true .) -}}

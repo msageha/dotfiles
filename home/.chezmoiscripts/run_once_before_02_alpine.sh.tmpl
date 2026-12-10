@@ -5,5 +5,4 @@ set -euo pipefail
 {{ include "../install/lib.sh" }}
 activate_tool_paths
 {{   include "../install/alpine/apk.sh" }}
-curl -fsSL https://mise.run | sh
 {{ end -}}
