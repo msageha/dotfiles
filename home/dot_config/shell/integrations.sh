@@ -134,4 +134,14 @@ codex-private() {
     CLAUDE_CONFIG_DIR="$HOME/.claude-private" CODEX_HOME="$HOME/.codex-private" codex "$@"
 }
 
+# Claude Code を Sakana の fugu で使う。Claude Code は 1 つのプロセスで 1 つの鍵しか使わないので、
+# PAYG の鍵を使う fugu-cyber は別のコマンドにする (fish は functions/claude-fugu.fish・claude-fugu-cyber.fish)
+claude-fugu() {
+    claude --settings "$HOME/.claude/settings.fugu.json" "$@"
+}
+
+claude-fugu-cyber() {
+    claude --settings "$HOME/.claude/settings.fugu-cyber.json" "$@"
+}
+
 unset _bin

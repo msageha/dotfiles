@@ -107,6 +107,14 @@ Library
 {{ if not $skipCodingAgent }}
 !.claude/CLAUDE.md
 !.claude/settings.json
+{{- /* claude-fugu / claude-fugu-cyber の設定。ANTHROPIC_AUTH_TOKEN が空だと Claude Code は claude.ai のログインの token を Sakana へ送るので、
+       鍵が無い環境では配らず、コマンドを設定ファイルが無いエラーで止める */}}
+{{ if dig "apiKeys" "fugu" "" . }}
+!.claude/settings.fugu.json
+{{ end }}
+{{ if dig "apiKeys" "fuguCyber" "" . }}
+!.claude/settings.fugu-cyber.json
+{{ end }}
 !.claude/statusline-command.sh
 !.claude/agents
 !.claude/skills

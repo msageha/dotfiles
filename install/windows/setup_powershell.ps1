@@ -139,6 +139,15 @@ $ProfileBlocks = [ordered]@{
         '    }'
         '}'
     )
+    # Claude Code を Sakana の fugu で使う (~/.config/shell/integrations.sh の claude-fugu・claude-fugu-cyber と同じ)
+    'claude-fugu' = @(
+        'function claude-fugu {'
+        '    if ($MyInvocation.ExpectingInput) { $input | claude --settings "$HOME\.claude\settings.fugu.json" @args } else { claude --settings "$HOME\.claude\settings.fugu.json" @args }'
+        '}'
+        'function claude-fugu-cyber {'
+        '    if ($MyInvocation.ExpectingInput) { $input | claude --settings "$HOME\.claude\settings.fugu-cyber.json" @args } else { claude --settings "$HOME\.claude\settings.fugu-cyber.json" @args }'
+        '}'
+    )
     # PSReadLine の Dracula 配色 (https://github.com/dracula/powershell の theme/dracula-prompt-configuration.ps1 の
     # PSReadLine 部分。プロンプトは starship が描くため posh-git の部分は取り込まない)
     dracula = @(

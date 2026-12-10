@@ -1,0 +1,18 @@
+{{- /* defaultMode: user settings の auto mode は、ANTHROPIC_BASE_URL を Anthropic 以外に向けた session では判定が得られず操作を拒否することがあるので、Manual で始める。
+       ANTHROPIC_API_KEY: シェルから引き継いだ鍵は、ANTHROPIC_AUTH_TOKEN と一緒に x-api-key として Sakana へ送られるので、空にして送らせない */ -}}
+{
+  "model": "opus",
+  "permissions": {
+    "defaultMode": "default"
+  },
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.sakana.ai",
+    "ANTHROPIC_AUTH_TOKEN": "{{ dig "apiKeys" "fugu" "" . }}",
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "fugu-max[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "fugu[1m]",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "fugu[1m]",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "fugu-ultra[1m]",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "fugu[1m]"
+  }
+}

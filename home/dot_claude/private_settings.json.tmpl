@@ -71,7 +71,7 @@
        sandbox の中で chezmoi が設定を開けなくなったら (uv / pip は失敗せず既定の index に落ちる)、この対を見直す。
        chezmoi の age 鍵 (`~/.config/chezmoi/key.txt`) は開け直さない。鍵は暗号化した target の復号に使い、`.chezmoiignore` と一部の template が
        有無を `stat` で見る。`.chezmoiignore` を通る `chezmoi apply` / `diff` / `status` は、開け直しても sandbox の中では動かない (deny した
-       `~/.codex/.env`・`~/.gemini/.env`・`~/.gemini/settings.json`・`~/.claude/settings.fusion.json` を lstat できない)。開け直さないので、鍵を `stat` する template の `chezmoi execute-template` は
+       `~/.codex/.env`・`~/.gemini/.env`・`~/.gemini/settings.json`・`~/.claude/settings.fusion.json`・`~/.claude/settings.fugu.json`・`~/.claude/settings.fugu-cyber.json` を lstat できない)。開け直さないので、鍵を `stat` する template の `chezmoi execute-template` は
        sandbox の中で失敗する */}}
       "allowRead": [
         "~/.config/pip/pip.conf",
@@ -369,6 +369,9 @@
       "Read(~/.claude/settings.json)",
 {{- /* .chezmoiremove で消す OpenRouter 用の設定 (API key を含む)。`Read(~/.claude/**)` の allow に入るので、消す前の適用先で読ませない */}}
       "Read(~/.claude/settings.fusion.json)",
+{{- /* claude-fugu / claude-fugu-cyber が読む Sakana の API key 入りの設定。`Read(~/.claude/**)` の allow に入る */}}
+      "Read(~/.claude/settings.fugu.json)",
+      "Read(~/.claude/settings.fugu-cyber.json)",
       "Read(~/.claude.json)",
 {{- /* Claude Code が ~/.claude.json の写しを置く場所。`~/.claude/backups/` は `Read(~/.claude/**)` の allow に入るので、deny しないと同じ中身を確認なしで読める */}}
       "Read(~/.claude.json.backup)",
