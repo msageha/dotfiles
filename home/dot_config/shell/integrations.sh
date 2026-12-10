@@ -134,4 +134,25 @@ codex-private() {
     CLAUDE_CONFIG_DIR="$HOME/.claude-private" CODEX_HOME="$HOME/.codex-private" codex "$@"
 }
 
+# Claude Code を Sakana の fugu で使う。--model fugu-cyber のときだけ PAYG の鍵の設定を読む。
+# 鍵はプロセスごとに 1 つなので、起動後に /model で fugu-cyber と他のモデルを行き来しても鍵は切り替わらない
+# (fish は functions/claude-fugu.fish)
+claude-fugu() {
+    local settings="$HOME/.claude/settings.fugu.json" model="" prev="" arg
+    # プロンプトの文字列に含まれる "--model fugu-cyber" で切り替えないよう、引数の境界で --model の値を見る
+    for arg in "$@"; do
+        [ "$arg" = -- ] && break
+        if [ "$prev" = --model ]; then
+            model="$arg"
+        elif [ "${arg#--model=}" != "$arg" ]; then
+            model="${arg#--model=}"
+        fi
+        prev="$arg"
+    done
+    case "$model" in
+        fugu-cyber*) settings="$HOME/.claude/settings.fugu-cyber.json" ;;
+    esac
+    claude --settings "$settings" "$@"
+}
+
 unset _bin

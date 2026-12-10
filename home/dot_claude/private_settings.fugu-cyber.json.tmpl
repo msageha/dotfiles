@@ -1,0 +1,18 @@
+{{- /* PAYG の鍵で fugu-cyber 以外のモデルを呼ばないよう、サブエージェントと background の処理も含め全 tier を fugu-cyber にする。
+       defaultMode と ANTHROPIC_API_KEY の理由は settings.fugu.json.tmpl と同じ */ -}}
+{
+  "model": "fugu-cyber[1m]",
+  "permissions": {
+    "defaultMode": "default"
+  },
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.sakana.ai",
+    "ANTHROPIC_AUTH_TOKEN": "{{ dig "apiKeys" "fuguCyber" "" . }}",
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "fugu-cyber[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "fugu-cyber[1m]",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "fugu-cyber[1m]",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "fugu-cyber[1m]",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "fugu-cyber[1m]"
+  }
+}
