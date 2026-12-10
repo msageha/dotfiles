@@ -1,4 +1,4 @@
-{{- /* PAYG の鍵で fugu-cyber 以外のモデルを呼ばないよう、サブエージェントと background の処理も含め全 tier を fugu-cyber にする。
+{{- /* --model で明示しない限り PAYG の鍵で fugu-cyber 以外のモデルを呼ばないよう、サブエージェントと background の処理も含め全 tier を fugu-cyber にする。
        defaultMode と ANTHROPIC_API_KEY の理由は settings.fugu.json.tmpl と同じ */ -}}
 {
   "model": "fugu-cyber[1m]",

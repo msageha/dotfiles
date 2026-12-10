@@ -139,17 +139,13 @@ $ProfileBlocks = [ordered]@{
         '    }'
         '}'
     )
-    # Claude Code を Sakana の fugu で使う (~/.config/shell/integrations.sh の claude-fugu と同じ)。
-    # --model fugu-cyber のときだけ PAYG の鍵の設定を読む
+    # Claude Code を Sakana の fugu で使う (~/.config/shell/integrations.sh の claude-fugu・claude-fugu-cyber と同じ)
     'claude-fugu' = @(
         'function claude-fugu {'
-        '    $model = $null'
-        '    for ($i = 0; $i -lt $args.Count -and $args[$i] -ne "--"; $i++) {'
-        '        if ($args[$i] -eq "--model" -and $i + 1 -lt $args.Count) { $model = $args[$i + 1] }'
-        '        elseif ($args[$i] -like "--model=*") { $model = $args[$i].Substring(8) }'
-        '    }'
-        '    $settings = if ($model -like "fugu-cyber*") { "$HOME\.claude\settings.fugu-cyber.json" } else { "$HOME\.claude\settings.fugu.json" }'
-        '    if ($MyInvocation.ExpectingInput) { $input | claude --settings $settings @args } else { claude --settings $settings @args }'
+        '    if ($MyInvocation.ExpectingInput) { $input | claude --settings "$HOME\.claude\settings.fugu.json" @args } else { claude --settings "$HOME\.claude\settings.fugu.json" @args }'
+        '}'
+        'function claude-fugu-cyber {'
+        '    if ($MyInvocation.ExpectingInput) { $input | claude --settings "$HOME\.claude\settings.fugu-cyber.json" @args } else { claude --settings "$HOME\.claude\settings.fugu-cyber.json" @args }'
         '}'
     )
     # PSReadLine の Dracula 配色 (https://github.com/dracula/powershell の theme/dracula-prompt-configuration.ps1 の

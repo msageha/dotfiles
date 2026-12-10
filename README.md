@@ -103,11 +103,11 @@ sh -c "$(curl -fsSL get.chezmoi.io)" -- -b "$HOME/.local/bin" init --one-shot ht
 - BetterTouchTool / Raycast / Stream Deck (macOS): 適用時に開く各アプリのダイアログで、設定を取り込む。
   初回の適用中に出る System Events の操作の許可も許可する (BetterTouchTool をログイン項目に登録するのに使う)。
 - 個人アカウントの Claude Code / Codex を使うマシン (macOS / Linux): `claude-private` / `codex-private` は、既定の `claude` / `codex` と設定を共有し、ログインだけを分けて起動する。初回に、`claude-private` の中で `/login` を、`codex-private login` を実行して、個人アカウントでログインする。
-- Sakana の fugu を Claude Code で使う: `claude-fugu` は `FUGU_API_KEY` で fugu を使う Claude Code を起動し、`claude-fugu --model fugu-cyber` のときだけ `FUGU_PAYG_API_KEY` を使う。
-  鍵は起動時に決まるので、起動後に `/model` で fugu-cyber と他のモデルを行き来しても切り替わらない。
-  `claude-fugu` の中でモデルを変えるときは、`/model` の picker で `s` を押す (`/model <name>` と picker の `Enter` は選んだモデルを `~/.claude/settings.json` に保存し、通常の `claude` も fugu のモデルで起動するようになる)。
-  auto mode は Anthropic 以外の API では判定が得られずに操作を拒否することがあるので、`claude-fugu` は Manual mode で始まる (許可済みでない操作は対話で確認し、`-p` では拒否する)。
-  鍵が chezmoi data に無い環境には設定ファイルを配らない (ファイルが無ければ `claude-fugu` は `Settings file not found` で止まる)。
+- Sakana の fugu を Claude Code で使う: `claude-fugu` は `FUGU_API_KEY` で、`claude-fugu-cyber` は従量課金の `FUGU_PAYG_API_KEY` で fugu-cyber を使う Claude Code を起動する。
+  鍵は起動したコマンドで決まり、起動後に `/model` でモデルを変えても切り替わらない。
+  モデルを変えるときは、`/model` の picker で `s` を押す (`/model <name>` と picker の `Enter` は選んだモデルを `~/.claude/settings.json` に保存し、通常の `claude` も fugu のモデルで起動するようになる)。
+  auto mode は Anthropic 以外の API では判定が得られずに操作を拒否することがあるので、どちらも Manual mode で始まる (許可済みでない操作は対話で確認し、`-p` では拒否する)。
+  鍵が chezmoi data に無い環境には設定ファイルを配らない (ファイルが無ければ `Settings file not found` で止まる)。
 - 変更を push するマシン: SSH 秘密鍵を置いた後に、remote を SSH に切り替える。
 
   ```sh
@@ -157,7 +157,7 @@ API キーは `fnox.toml` に暗号化して置き、`chezmoi.toml` と、キー
 | `GEMINI_API_KEY`       | nano-banana MCP ([Google AI Studio](https://aistudio.google.com/apikey))                            |
 | `GOOGLE_MAP_API_KEY`   | maps-grounding-lite MCP ([Google Cloud Console](https://console.cloud.google.com/apis/credentials)) |
 | `FUGU_API_KEY`         | Codex の Sakana プロバイダと `claude-fugu`                                                          |
-| `FUGU_PAYG_API_KEY`    | Codex の `fugu-cyber` プロファイル (Sakana PAYG プロバイダ) と `claude-fugu --model fugu-cyber`     |
+| `FUGU_PAYG_API_KEY`    | Codex の `fugu-cyber` プロファイル (Sakana PAYG プロバイダ) と `claude-fugu-cyber`                  |
 | `SONATYPE_GUIDE_TOKEN` | Claude Code の sonatype-guide plugin                                                                |
 | `TAKUMI_GUARD_API_KEY` | Takumi Guard (下記) の token。空なら匿名で使う                                                      |
 

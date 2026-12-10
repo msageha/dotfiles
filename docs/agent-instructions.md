@@ -39,9 +39,9 @@
   同じ理由で、`claude-private` の中で user settings を書き換える操作 (`/config` 等) は `settings.json` の symlink を実ファイルに置き換えうる。置き換わっても、次の apply で symlink に戻る (`~/.claude/settings.json` への書き込みが apply で消えるのと同じ)。
   `claude-private` と `codex-private` は `CLAUDE_CONFIG_DIR` と `CODEX_HOME` の両方を渡す。session の中から呼ぶもう一方の CLI (Claude から `codex`、Codex から `claude`) が環境変数を継承し、同じ個人アカウントで動く。
   起動する関数が POSIX のシェルにしか無いので、Windows には配らない (`.chezmoiignore`)。
-- `claude-fugu` (bash / zsh は `dot_config/shell/integrations.sh`、fish は `dot_config/fish/functions/claude-fugu.fish`、PowerShell は `install/windows/setup_powershell.ps1`) は、`--settings` で `~/.claude/settings.fugu.json` を重ね、Sakana の API (`https://api.sakana.ai`) を使う Claude Code を起動する。
-  Claude Code は 1 つのプロセスで 1 つの鍵しか使わないので、`--model` の値が `fugu-cyber` で始まるときだけ、PAYG の鍵と全 tier を fugu-cyber にした `~/.claude/settings.fugu-cyber.json` を代わりに重ねる。
-  ログインと設定は `claude` と同じ `~/.claude` を使い、`ANTHROPIC_AUTH_TOKEN` が claude.ai のログインより優先される。そのため、`/model` で保存したモデルは通常の `claude` の既定にもなる (README の使い方は picker の `s`)。
+- `claude-fugu` と `claude-fugu-cyber` (bash / zsh は `dot_config/shell/integrations.sh`、fish は `dot_config/fish/functions/`、PowerShell は `install/windows/setup_powershell.ps1`) は、`--settings` で `~/.claude/settings.fugu.json` と `~/.claude/settings.fugu-cyber.json` を重ね、Sakana の API (`https://api.sakana.ai`) を使う Claude Code を起動する。
+  Claude Code は 1 つのプロセスで 1 つの鍵しか使わないので、PAYG の鍵を使う fugu-cyber はコマンドと設定を分け、その設定は、`--model` で明示しない限り PAYG の鍵で他のモデルを呼ばないよう、alias (`opus` 等) とサブエージェントの既定も fugu-cyber にする。
+  ログインと設定は `claude` と同じ `~/.claude` を使うので、`/model` で保存したモデルは通常の `claude` の既定にもなる (README の使い方は picker の `s`)。
   `ANTHROPIC_AUTH_TOKEN` が空だと claude.ai のログインの token を Sakana へ送るので、鍵が chezmoi data に無い環境ではその設定ファイルを配らない (`.chezmoiignore`)。`--settings` のファイルが無ければ、Claude Code はリクエストを送る前に止まる。
   シェルから引き継いだ `ANTHROPIC_API_KEY` も `x-api-key` として Sakana へ送られるので、fugu の設定で空にする。
   `ANTHROPIC_BASE_URL` を Anthropic 以外に向けた session の auto mode は判定が得られずに操作を拒否することがある ([公式 permission modes](https://code.claude.com/docs/en/permission-modes)) ので、fugu の設定は `permissions.defaultMode` を `default` にする。
