@@ -455,6 +455,21 @@
             "timeout": 5
           }
         ]
+      },
+{{- /* nano-banana MCP (genmedia-creative-studio v3.26.1) は、画像を生成して課金した後に保存先を解釈する。output_directory と gcs_bucket_uri を
+       どちらも省く (文字列でない・空白だけの値を含む) と保存も返却もせず、tool の結果にもそれを出さない。output_directory が絶対パスだと、そこでエラーにする。
+       tool の description はどちらの条件も書かないので、モデルが書きがちなこの 2 つを生成の前に止める (保存先の検査の全体は upstream に任せる)。
+       保存しなかった画像を response で返す upstream の修正
+       (GoogleCloudPlatform/genmedia-creative-studio#2259) が入った版では、省いた呼び出しは止めなくてよい */}}
+      {
+        "matcher": "mcp__nano-banana__nanobanana_image_generation",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if ! cat | jq -e 'def trimmed: if type == \"string\" then gsub(\"^[[:space:]]+|[[:space:]]+$\"; \"\") else \"\" end; .tool_input | (.output_directory | trimmed) as $dir | if $dir != \"\" then $dir | startswith(\"/\") | not else (.gcs_bucket_uri | trimmed) != \"\" end' >/dev/null 2>&1; then echo 'BLOCKED: nanobanana_image_generation bills for the image before it saves it. It discards the image when both output_directory and gcs_bucket_uri are omitted, and fails when output_directory is an absolute path. Retry with output_directory set to a path relative to the current project directory.' >&2; exit 2; fi",
+            "timeout": 5
+          }
+        ]
       }
     ],
 {{- /* osascript は macOS 専用 */}}
