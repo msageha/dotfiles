@@ -43,7 +43,7 @@ load ../test_helper
     if [[ "$(uname)" == "Darwin" ]]; then
         skip "gws-* skills are deployed only on macOS"
     fi
-    # skip_cli_tools=true では .claude/skills 自体が管理対象外 (.chezmoiignore の skipCodingAgent gate)
+    # skip_cli_tools=true では .claude/skills 自体が管理対象外 (.chezmoiignore の $skipCodingAgent)
     if cli_tools_skipped; then
         skip "coding agent settings are not managed (skip_cli_tools=true)"
     fi

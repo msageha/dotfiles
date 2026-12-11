@@ -9,7 +9,7 @@ TEMPLATE_DIR="$HOME/.config/git/templates/git-secrets"
 function main() {
     # templatedir が存在しないと git init 時に警告が出るため、フック無しでも空ディレクトリだけは用意する
     mkdir -p "$TEMPLATE_DIR"
-    # Alpine には git-secrets のパッケージが無い (v3.22 で確認) ため、常にここでスキップする
+    # git-secrets のパッケージが無いディストリビューション (Alpine 等) では、フックを入れずに続ける
     if ! command -v git-secrets &>/dev/null; then
         log_warn "git-secrets が見つかりません。フック導入をスキップします。"
         return 0

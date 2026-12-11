@@ -7,7 +7,7 @@
 load ../test_helper
 
 function setup() {
-    # skip_cli_tools=true ではコーディングエージェント設定は管理対象外 (.chezmoiignore の skipCodingAgent gate)
+    # skip_cli_tools=true ではコーディングエージェント設定は管理対象外 (.chezmoiignore の $skipCodingAgent)
     if cli_tools_skipped; then
         skip "coding agent settings are not managed (skip_cli_tools=true)"
     fi
