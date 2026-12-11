@@ -5,7 +5,7 @@ user = "msageha"
 # コーディングエージェント設定が参照する MCP server のバージョン pin (`# renovate:` 注釈で renovate が更新する)
 [mcp]
 # renovate: datasource=npm depName=@upstash/context7-mcp
-context7 = "4.9.2"
+context7 = "4.9.3"
 # renovate: datasource=npm depName=chrome-devtools-mcp
 chromeDevtools = "1.15.0"
 # renovate: datasource=npm depName=@playwright/mcp
@@ -25,18 +25,18 @@ nerdFonts = "v3.5.1"
 # macOS は Homebrew で入れる
 [mise]
 # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)
-version = "2026.11.16"
+version = "2026.12.2"
 
 # コーディングエージェントの CLI の版 (`# renovate:` 注釈で renovate が公開から 7 日の猶予を経て更新する)。
 # macOS / Linux は mise の global config (dot_config/mise) で入れ、mise を使わない Windows は install/windows/coding_agent.ps1
 # (環境変数で渡す) が公式インストーラーか GitHub release から入れる
 [coding_agents]
 # renovate: datasource=github-releases depName=anthropics/claude-code extractVersion=^v(?<version>.+)
-claude = "2.1.333"
+claude = "2.1.336"
 # renovate: datasource=github-releases depName=openai/codex extractVersion=^rust-v(?<version>.+)
-codex = "0.172.0"
+codex = "0.173.0"
 # renovate: datasource=github-releases depName=google-antigravity/antigravity-cli
-agy = "1.5.20"
+agy = "1.5.23"
 
 # パッケージマネージャーが入れる版の、公開からの最低経過日数。乗っ取られたアカウントから公開された悪性の版は数日以内に
 # 検知・削除されることが多いので、その間に依存を更新しても入れないようにする。Renovate を使わず手で更新するリポジトリにも効く。

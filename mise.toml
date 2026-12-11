@@ -7,7 +7,7 @@ bats = "1.14.0"
 chezmoi = "2.74.2"
 dprint = "0.66.1"
 # renovate: datasource=github-releases depName=jdx/fnox extractVersion=^v?(?<version>.+)
-fnox = "1.50.0"
+fnox = "1.51.0"
 hadolint = "2.15.1"
 # fnox.toml の 1Password provider と apply-ssh-keys (chezmoi の onepasswordRead) が op を使う。
 # 1Password の配布ページは公開日を返さず minimumReleaseAge の猶予が効かないので、同じ版を公開日付きで出す
@@ -16,7 +16,7 @@ hadolint = "2.15.1"
 op = "2.43.0"
 powershell = "7.7.0"
 prek = "0.6.0"
-shellcheck = "0.11.0"
+shellcheck = "0.12.0"
 
 [hooks]
 postinstall = "prek install --hook-type pre-commit --hook-type pre-push"
