@@ -44,13 +44,14 @@ run = "bats -r tests/"
 description = "1Password の SSH 鍵を ~/.ssh に配置する"
 run = '''chezmoi apply --override-data '{"apply_ssh_keys": true}' --less-interactive --error-on-conflict ~/.ssh'''
 
+# shell のリダイレクトは暗号化・復号に失敗しても出力先を空にするので、それらが成功したときだけ書く --output を使う
 [tasks.encrypt-google-ime]
 description = "編集した平文の IME 辞書を再暗号化する"
-run = "chezmoi encrypt settings/common/google.ime.txt > settings/common/encrypted_google.ime.txt.age"
+run = "chezmoi encrypt settings/common/google.ime.txt --output settings/common/encrypted_google.ime.txt.age"
 
 [tasks.decrypt-google-ime]
 description = "IME 辞書を平文 (gitignore 済み) に復号する"
-run = "chezmoi decrypt settings/common/encrypted_google.ime.txt.age > settings/common/google.ime.txt"
+run = "chezmoi decrypt settings/common/encrypted_google.ime.txt.age --output settings/common/google.ime.txt"
 
 # 使い方: mise run docker-build <tag> <base-image> <skip_cli_tools> <dockerfile>
 # gh の token は GitHub API のレート制限を避けるために渡す。
