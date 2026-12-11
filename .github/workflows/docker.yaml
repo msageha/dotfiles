@@ -24,7 +24,7 @@ jobs:
             base: debian:trixie
             file: docker/Dockerfile.debian
           - tag: alpine
-            base: alpine:3.24
+            base: alpine:3.25
             file: docker/Dockerfile.alpine
     steps:
       - name: Checkout source code

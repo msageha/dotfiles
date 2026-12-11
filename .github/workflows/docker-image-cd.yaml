@@ -54,7 +54,7 @@ jobs:
             skip_cli_tools: "true"
             file: docker/Dockerfile.debian
           - tag: alpine
-            base: alpine:3.24
+            base: alpine:3.25
             skip_cli_tools: "true"
             file: docker/Dockerfile.alpine
           - tag: ubuntu-gpu
