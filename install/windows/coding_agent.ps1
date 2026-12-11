@@ -97,8 +97,8 @@ function Install-AntigravityCli([string]$Version) {
 
 # コーディングエージェントの設定は MCP server を npx で起動する
 function Install-NodeJs {
-    # chezmoi から起動したこのプロセスの PATH は、Node.js の登録より前のままでありうるので、登録済みの PATH を足して探す。
-    # winget の実行エイリアスの置き場は、winget.ps1 が PATH に足しても別プロセスのこのスクリプトには届かないので、ここでも足す
+    # このプロセスの PATH は Node.js を入れる前のシェルから継いだままでありうるので、レジストリの PATH を足して探す。
+    # winget のある WindowsApps は、winget.ps1 が PATH に足しても別プロセスのこのスクリプトには届かないので、ここでも足す
     $env:Path = @(
         [Environment]::GetEnvironmentVariable('Path', 'Machine')
         [Environment]::GetEnvironmentVariable('Path', 'User')

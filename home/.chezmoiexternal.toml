@@ -19,7 +19,7 @@ exact = true
 stripComponents = 1
 {{ end }}
 
-{{- /* delta は CLI ツールとして入れ、git の設定 (dot_config/git/config.tmpl) も同じ条件でこのテーマを読む */}}
+{{- /* delta 本体と、このテーマを読む git の設定 (dot_config/git/config.tmpl) は skip_cli_tools=false の環境にだけ入るので、同じ条件で置く */}}
 {{ if and (ne .chezmoi.os "windows") (not (dig "skip_cli_tools" false .)) }}
 [".config/delta/dracula"]
 type = "archive"

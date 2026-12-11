@@ -61,12 +61,12 @@ AC 電源では、操作が無くてもスリープ・休止状態に入らな�
 既定はどれも `true` (最小構成) なので、手元の開発マシンでは `false` を選ぶ。
 答えは `~/.config/chezmoi/chezmoi.toml` に保存される。変えるときはこのファイルを編集して `chezmoi apply` する。
 
-| 項目                  | 対象 OS       | `true` のときに省くもの                                                                                               |
-| --------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `skip_cli_tools`      | macOS / Linux | CLI ツール (docker・gh・言語ランタイム等) とコーディングエージェント (本体と設定)                                     |
-| `skip_gui_tools`      | macOS / Linux | GUI アプリ・フォント・アプリ設定・Ubuntu のシステム設定 (`skip_cli_tools=true` なら常に `true`)                       |
-| `skip_secrets`        | macOS / Linux | 1Password からの age 秘密鍵・API キー・SSH 秘密鍵の取得 (`skip_cli_tools=true` なら常に `true`)                       |
-| `skip_windows_extras` | Windows       | コーディングエージェント (本体と設定)・GUI アプリ・PowerShell 7・システム設定 (mise とシェル補完は値によらず入らない) |
+| 項目                  | 対象 OS       | `true` のときに省くもの                                                                                                                              |
+| --------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skip_cli_tools`      | macOS / Linux | CLI ツール (docker・gh・言語ランタイム等) とコーディングエージェント (本体と設定)                                                                    |
+| `skip_gui_tools`      | macOS / Linux | GUI アプリ・フォント・アプリ設定・Ubuntu のシステム設定 (`skip_cli_tools=true` なら常に `true`)                                                      |
+| `skip_secrets`        | macOS / Linux | 1Password からの age 秘密鍵・API キー・SSH 秘密鍵の取得 (`skip_cli_tools=true` なら常に `true`)                                                      |
+| `skip_windows_extras` | Windows       | コーディングエージェント (本体と設定、MCP server を起動する Node.js)・GUI アプリ・PowerShell 7・システム設定 (mise とシェル補完は値によらず入らない) |
 
 `skip_secrets` を後から `false` にしたときは、次で secret を取得する。
 

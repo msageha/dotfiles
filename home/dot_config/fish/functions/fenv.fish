@@ -21,9 +21,8 @@ function fenv -d "カレントディレクトリの mise / fnox の環境を選�
         return 1
     end
 
-    # 前に選んだ環境の fnox にだけある secret を、切り替えた後のコマンドに渡さないよう、mise と fnox を読み込む前に消す。
-    # 消すのは fenv が入れたままの値だけで、その後に fnox の hook が入れ直した値は残す。fenv が上書きする前の値は、
-    # どのディレクトリのものか分からず、戻すと別のプロジェクトの secret を残しうるので戻さない
+    # 前の fenv が入れた fnox の secret を、切り替えた後のコマンドに渡さないよう消す。消すのは入れたままの値だけで、
+    # その後に fnox の hook (config.fish) が入れ直した値は残す。上書きされる前の値は別のプロジェクトの secret でありうるので戻さない
     while set -q __fenv_fnox_set[2]
         test "$$__fenv_fnox_set[1]" = "$__fenv_fnox_set[2]"; and set -eg $__fenv_fnox_set[1]
         set -e __fenv_fnox_set[1..2]

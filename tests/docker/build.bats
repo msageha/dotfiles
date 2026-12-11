@@ -31,7 +31,7 @@ workflow_variants() {
         echo "Checking ${tag} in the merge job of docker-image-cd.yaml"
         grep -qE "^\s+- ${tag}$" .github/workflows/docker-image-cd.yaml
     done
-    # docker.yaml は一部のバリアントだけを、全バリアントで同じ SKIP_CLI_TOOLS の値でビルドする
+    # docker.yaml は一部のバリアントを、build-args に書いた 1 つの SKIP_CLI_TOOLS の値でビルドする
     echo "Checking the build matrix of docker.yaml"
     local skip
     skip="$(sed -nE 's/^ +SKIP_CLI_TOOLS=(true|false)$/\1/p' .github/workflows/docker.yaml)"

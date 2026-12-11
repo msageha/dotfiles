@@ -32,7 +32,7 @@ function __fenv_load_fnox
         echo "fenv: failed to parse fnox output" >&2
         return 1
     end
-    # 入れた変数と値は、次の fenv が別の環境へ切り替える前に消すために記録する (fenv.fish)
+    # 次の fenv が切り替えの前に消せるよう、入れた変数と値を記録する (fenv.fish)
     while set -q pairs[2]
         set -gx $pairs[1] $pairs[2]; or return
         set -ga __fenv_fnox_set $pairs[1] $pairs[2]

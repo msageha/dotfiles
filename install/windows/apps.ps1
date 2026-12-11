@@ -190,7 +190,7 @@ function Disable-GameBarIntegration {
     }
     foreach ($scheme in 'ms-gamebar', 'ms-gamebarservices', 'ms-gamingoverlay') {
         $key = "HKCU:\Software\Classes\$scheme"
-        # 既存の command キーを -Force で作り直し、既定値と一緒に COM ハンドラー (DelegateExecute) も消す
+        # 既定値を変えても COM ハンドラー (DelegateExecute) が残っていると Game Bar が起動するので、command キーは -Force で作り直して値ごと消す
         New-Item -Path "$key\shell\open\command" -Force | Out-Null
         New-ItemProperty -Path $key -Name '(Default)' -Value "URL:$scheme" -Force | Out-Null
         New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -Force | Out-Null
