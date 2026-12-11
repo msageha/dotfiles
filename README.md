@@ -50,7 +50,8 @@ macOS / Linux で `skip_secrets=false` を選ぶときは、先に SSH 秘密鍵
 
 OS の設定も書き換わる。
 macOS では Dock のアプリを決まったものだけに並べ直し、Finder やキーボード等の設定を変える。
-Windows (`skip_windows_extras=false`) では OneDrive・Copilot など既定で入る不要なアプリ (一覧は `install/windows/apps.ps1`) をアンインストールし、システムドライブで BitLocker が有効なら全ドライブの BitLocker を無効にする。
+Windows では、`skip_windows_extras=false` のときに次を行う。
+OneDrive・Copilot など既定で入る不要なアプリ (一覧は `install/windows/apps.ps1`) をアンインストールし、システムドライブで BitLocker が有効なら全ドライブの BitLocker を無効にする。
 コーディングエージェントが会話の履歴やログを書くディレクトリ (`%USERPROFILE%` 直下の `.claude`・`.codex`・`.gemini`・`.grok`) は、Windows Search の索引から外し、エクスプローラーやスタートメニューの検索に出さない (マシン全体のポリシーに書くので、未設定のときは UAC の確認が出る)。
 別の PC から接続できるよう、リモートデスクトップ (RDP。Home 以外のエディション) と OpenSSH Server (`sshd`) を有効にする (未設定のときは UAC の確認が出る)。
 どちらも受信を許可する Windows Firewall のルールは Domain / Private プロファイルに限るので、接続を受けるネットワークは「プライベート」にしておく。
@@ -64,8 +65,8 @@ AC 電源では、操作が無くてもスリープ・休止状態に入らな�
 | 項目                  | 対象 OS       | `true` のときに省くもの                                                                                                                              |
 | --------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `skip_cli_tools`      | macOS / Linux | CLI ツール (docker・gh・言語ランタイム等) とコーディングエージェント (本体と設定)                                                                    |
-| `skip_gui_tools`      | macOS / Linux | GUI アプリ・フォント・アプリ設定・Ubuntu のシステム設定 (`skip_cli_tools=true` なら常に `true`)                                                      |
-| `skip_secrets`        | macOS / Linux | 1Password からの age 秘密鍵・API キー・SSH 秘密鍵の取得 (`skip_cli_tools=true` なら常に `true`)                                                      |
+| `skip_gui_tools`      | macOS / Linux | GUI アプリ・フォント・アプリ設定・Ubuntu のシステム設定 (初回に `skip_cli_tools=true` を選ぶと聞かれずに `true`)                                     |
+| `skip_secrets`        | macOS / Linux | 1Password からの age 秘密鍵・API キー・SSH 秘密鍵の取得 (初回に `skip_cli_tools=true` を選ぶと聞かれずに `true`)                                     |
 | `skip_windows_extras` | Windows       | コーディングエージェント (本体と設定、MCP server を起動する Node.js)・GUI アプリ・PowerShell 7・システム設定 (mise とシェル補完は値によらず入らない) |
 
 `skip_secrets` を後から `false` にしたときは、次で secret を取得する。
@@ -83,11 +84,11 @@ Windows では、配置した PowerShell プロファイルを読み込めるよ
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 ```
 
-使い捨てのコンテナなどでは `init --one-shot` を使う。
-質問をせずに既定値で適用し、既存のファイルを確認なしに上書きしてから、source・chezmoi の設定・chezmoi 本体を削除する。
+使い捨てのコンテナなどでは `init --one-shot --promptDefaults` を使う。
+質問をせずに既定値で答え、既存のファイルを確認なしに上書きして適用してから、source・chezmoi の設定・chezmoi 本体を削除する。
 
 ```sh
-sh -c "$(curl -fsSL get.chezmoi.io)" -- -b "$HOME/.local/bin" init --one-shot https://github.com/msageha/dotfiles.git
+sh -c "$(curl -fsSL get.chezmoi.io)" -- -b "$HOME/.local/bin" init --one-shot --promptDefaults https://github.com/msageha/dotfiles.git
 ```
 
 ### 3. 手動で行う設定
@@ -102,12 +103,12 @@ sh -c "$(curl -fsSL get.chezmoi.io)" -- -b "$HOME/.local/bin" init --one-shot ht
 - VS Code: Custom CSS の拡張機能から `settings/common/vscode/styles.css` を読み込む。
 - BetterTouchTool / Raycast / Stream Deck (macOS): 適用時に開く各アプリのダイアログで、設定を取り込む。
   初回の適用中に出る System Events の操作の許可も許可する (BetterTouchTool をログイン項目に登録するのに使う)。
-- 個人アカウントの Claude Code / Codex を使うマシン (macOS / Linux): `claude-private` / `codex-private` は、既定の `claude` / `codex` と設定を共有し、ログインだけを分けて起動する。初回に、`claude-private` の中で `/login` を、`codex-private login` を実行して、個人アカウントでログインする。
+- 個人アカウントの Claude Code / Codex を使うマシン (macOS / Linux): `claude-private` / `codex-private` は、既定の `claude` / `codex` と指示文・skill などを共有し、ログインとセッションの状態を分けて起動する。初回に、`claude-private` の中で `/login` を、`codex-private login` を実行して、個人アカウントでログインする。
 - Sakana の fugu を Claude Code で使う: `claude-fugu` は `FUGU_API_KEY` で、`claude-fugu-cyber` は従量課金の `FUGU_PAYG_API_KEY` で fugu-cyber を使う Claude Code を起動する。
   鍵は起動したコマンドで決まり、起動後に `/model` でモデルを変えても切り替わらない。
   モデルを変えるときは、`/model` の picker で `s` を押す (`/model <name>` と picker の `Enter` は選んだモデルを `~/.claude/settings.json` に保存し、通常の `claude` も fugu のモデルで起動するようになる)。
   auto mode は Anthropic 以外の API では判定が得られずに操作を拒否することがあるので、どちらも Manual mode で始まる (許可済みでない操作は対話で確認し、`-p` では拒否する)。
-  鍵が chezmoi data に無い環境には設定ファイルを配らない (ファイルが無ければ `Settings file not found` で止まる)。
+  鍵が chezmoi data に無い環境には設定ファイルを配らず、コマンドは `Settings file not found` で止まる。後から鍵を外しても、配った設定ファイルは消えずに残る。
 - Claude Code の画像生成 (nano-banana MCP。macOS で `skip_cli_tools=false` のとき): GCP project `mzk-sandbox` の Vertex AI を Application Default Credentials で呼び、生成した分だけ同 project に課金する。初回に `gcloud auth application-default login` を実行する。
   ローカルの入力画像は Claude Code を開いたディレクトリの中のファイルに限られ、保存先 (`output_directory`) はそのディレクトリからの相対パスで指定する。URL の入力 (`gs://`・`http(s)://`) と GCS への保存 (`gcs_bucket_uri`) は Claude Code の hook が止める。
 - 変更を push するマシン: SSH 秘密鍵を置いた後に、remote を SSH に切り替える。
@@ -191,7 +192,7 @@ Windows には置かない (chezmoi が NTFS の権限を絞れないため)。
 mise -C ~/.local/share/chezmoi run apply-ssh-keys
 ```
 
-chezmoi が管理していない別内容の鍵が既にあると、何も表示せずに exit 1 で止まる。
+置き換える鍵が chezmoi の書いた内容から変わっている (chezmoi が書いていない鍵を含む) と、何も表示せずに exit 1 で止まる。
 対象を確かめ、上書きしてよければ `--force` を付ける。
 
 ```sh
@@ -205,7 +206,7 @@ mise -C ~/.local/share/chezmoi run apply-ssh-keys -- --force
 ### secret を手で取得する
 
 `secrets.sh` を使えない Windows と `skip_cli_tools=true` の macOS / Linux では、次を 1 つのシェルで順に実行する (サインインの session token は環境変数で渡るため)。
-Windows ではこのリポジトリが 1Password CLI (`op`) と `fnox` を入れないので、先に入れておく。
+Windows ではこのリポジトリが 1Password CLI (`op`) と `fnox` を入れないので、先に入れておく (`fnox` は API キーを入れるときだけ使う)。
 
 ```sh
 # op が無い macOS / Linux の場合 (以降もこのディレクトリで実行する)

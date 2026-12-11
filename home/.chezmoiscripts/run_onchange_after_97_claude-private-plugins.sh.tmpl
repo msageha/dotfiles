@@ -9,7 +9,7 @@ activate_tool_paths
 # claude-private (CLAUDE_CONFIG_DIR=~/.claude-private) に、~/.claude と同じ plugin を別にインストールする。
 # plugins/ は ~/.claude と共有しない。plugin の永続データ (plugins/data/。codex plugin の broker の状態等) がアカウントをまたいで
 # 混ざり、Claude Code は installed_plugins.json 等を rename で書き換えるので、ファイル単位の symlink でも共有を保てないため。
-# marketplace と plugin の一覧を埋め込んでいるので、.chezmoidata.toml の claude.* を変えると再実行される
+# marketplace と有効な plugin の一覧を埋め込んでいるので、それらが変わると再実行される
 export CLAUDE_CONFIG_DIR="$HOME/.claude-private"
 export CLAUDE_MARKETPLACES='{{ includeTemplate "claude-marketplaces" . }}'
 export CLAUDE_PLUGINS='{{ includeTemplate "claude-plugins" . }}'

@@ -38,7 +38,7 @@ description = "bats の全テスト (apply 後の $HOME の検査を含む) を�
 run = "bats -r tests/"
 
 # 鍵の template は apply_ssh_keys が true の実行でだけ .chezmoiignore の除外が外れる。
-# --error-on-conflict は既存の鍵と内容が違うとき上書きせず失敗させる (上書きするなら `-- --force`)。
+# --error-on-conflict は、既存の鍵が chezmoi の書いた内容から変わっているとき (chezmoi が書いていない鍵を含む) 上書きせず失敗させる (上書きするなら `-- --force`)。
 # --verbose は秘密鍵を平文で表示するので付けない。
 [tasks.apply-ssh-keys]
 description = "1Password の SSH 鍵を ~/.ssh に配置する"

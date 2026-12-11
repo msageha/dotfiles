@@ -8,7 +8,7 @@ agent の実行が editor・pager・対話 prompt の入力待ちで止まらな
   `GIT_EDITOR` だけは `true` にして、`git rebase --continue` などが既定のメッセージで進むようにする。
 - 人間: agent ではなく、stdin と stdout が TTY の対話 shell のとき (PowerShell は `-NonInteractive` とスクリプト実行を除く)。
   prompt・補完・alias・theme と、fnox / direnv の hook を初期化する。
-- どちらでもない非対話 shell: 何も足さない。
+- どちらでもない非対話 shell: agent 用・人間用の初期化をどちらも行わない。
   VS Code などは TTY の無いログイン shell から環境を取り込んで統合ターミナルに引き継ぐため、ここで agent 用の値を入れると人間が使うターミナルに残る。
 
 PATH はどの場合も設定する。

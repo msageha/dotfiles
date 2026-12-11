@@ -1,6 +1,6 @@
 {{- $ageKey := joinPath .chezmoi.homeDir ".config" "chezmoi" "key.txt" }}
-# 業務用 git 設定 (config.sakanaai.github / config.technoface.gitlab) は age 秘密鍵が無いと復号できず、
-# config.tmpl 側の includeIf も darwin 限定のため、いずれかに該当すれば ignore する
+# 業務用 git 設定 (config.sakanaai.github / config.technoface.gitlab) は、age 秘密鍵があって復号でき、
+# config.tmpl が includeIf で読む macOS でだけ置く
 {{ if or (not (stat $ageKey)) (ne .chezmoi.os "darwin") }}
 .config/git/config.*
 !.config/git/config.github
@@ -44,7 +44,7 @@
 # self-hosted runner の実行ユーザー (runner) には個人用の mise / git 設定と、mise 設定の変更で mise install を走らせる script を展開しない。
 # global の mise の [tools] / [plugins] が CI の mise に混入して install が失敗し、
 # git は個人の identity と credential helper が共有 runner に残るため。
-# GitHub-hosted runner も実行ユーザーが runner なので、GitHub Actions の job 内 (GITHUB_ACTIONS が立つ) は除く。
+# GitHub-hosted runner も実行ユーザーが runner なので、GitHub Actions の job 内 (GITHUB_ACTIONS が立つ) ではこの除外をしない。
 {{ if and (eq .chezmoi.username "runner") (not (env "GITHUB_ACTIONS")) }}
 .config/mise
 .chezmoiscripts/90_mise.sh
@@ -55,9 +55,9 @@
 .config/gh/hosts.yml
 {{ end }}
 
-# Takumi Guard (悪性パッケージを遮断するパッケージレジストリ) と公開直後の版を入れない猶予の設定 (npm / pnpm / pip / uv / Go)。
-# Windows は設定ファイルの配置先が異なるため対象外。
-# パッケージマネージャーを入れない構成 (skip_cli_tools) でも展開せず、Go の token を置く .netrc は token が無ければ触らない。
+# npm / pnpm / pip / uv を Takumi Guard (悪性パッケージを遮断するパッケージレジストリ) に向け、公開直後の版を入れない猶予を設定する。
+# Windows は設定ファイルの配置先が異なるため対象外で、パッケージマネージャーを入れない構成 (skip_cli_tools) にも展開しない。
+# Go の Takumi Guard の token を置く .netrc は、token が無ければ触らない。
 # ~/Library/Preferences は pnpm の設定だけが使うので、展開しないときは権限も管理しないよう親ごと外す
 {{ if or (eq .chezmoi.os "windows") (dig "skip_cli_tools" false .) }}
 .npmrc
@@ -90,7 +90,8 @@ Library
 # コーディングエージェント設定 (.claude / .codex / .gemini / .grok / .agents / .claude.json / .config/agents) は
 # unix は skip_cli_tools、Windows は skip_windows_extras で管理対象外にする (片方しか定義されないため or で拾う)。
 # 管理するときも各ディレクトリを X/* で ignore し、管理する直下の項目だけを ! で戻す (直下の chezmoi add がランタイムファイルを
-# source に取り込んで autoPush するのを防ぎ、source に残った不要ファイルも展開しない。戻したディレクトリの配下は防がない)。X/* は直下にしか効かないので、戻した項目の配下は戻さなくてよい
+# source に取り込んで autoPush するのを防ぎ、source に残った不要ファイルも展開しない)。X/* は直下にしか効かないので、
+# 戻したディレクトリの配下は戻す行が要らず、この防止も効かない
 {{- $skipCodingAgent := or (dig "skip_cli_tools" false .) (dig "skip_windows_extras" false .) }}
 {{ if $skipCodingAgent }}
 .claude
@@ -108,7 +109,7 @@ Library
 !.claude/CLAUDE.md
 !.claude/settings.json
 {{- /* claude-fugu / claude-fugu-cyber の設定。ANTHROPIC_AUTH_TOKEN が空だと Claude Code は claude.ai のログインの token を Sakana へ送るので、
-       鍵が無い環境では配らず、コマンドを設定ファイルが無いエラーで止める */}}
+       鍵が無い環境では配らず、コマンドを設定ファイルが無いエラーで止める (後から鍵を外しても、配った設定ファイルは残る) */}}
 {{ if dig "apiKeys" "fugu" "" . }}
 !.claude/settings.fugu.json
 {{ end }}

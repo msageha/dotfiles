@@ -114,7 +114,7 @@ function Set-UcpdProtectedDword($path, $name, $value) {
         if (-not $unauthorized -and $_.FullyQualifiedErrorId -notlike 'System.UnauthorizedAccessException*') {
             throw
         }
-        Write-Warn "$name の書き込みが拒否されたためスキップします (UCPD.sys による保護。変更するには設定アプリから操作してください)。"
+        Write-Warn "$name の書き込みが拒否されたためスキップします。UCPD.sys が保護する値は、設定アプリから変更してください。"
     }
 }
 
@@ -256,7 +256,7 @@ function Disable-BitLockerProtection {
     }
     # System.Volume.BitLockerProtection: 1=有効 3=暗号化中 5=一時停止 6=ロック中 / 2=無効 4=復号中 / 0 or null=非対応
     if ($null -eq $protection -or $protection -in @(0, 2, 4)) {
-        Write-Step 'BitLocker は既に無効のため、スキップします。'
+        Write-Step 'システムドライブの BitLocker は無効・復号中・非対応のいずれかのため、スキップします。'
         return
     }
 
