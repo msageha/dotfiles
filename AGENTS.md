@@ -36,7 +36,7 @@ dotfiles を [chezmoi](https://www.chezmoi.io/) で管理するリポジトリ�
 
 - macOS / Linux は `skip_cli_tools` / `skip_gui_tools` / `skip_secrets`、Windows は `skip_windows_extras`。
 - テンプレートで参照するときは、キーが未定義の config (そのフラグを持たない OS・旧 config) でも描画できるよう `dig "skip_cli_tools" false .` のフォールバック形を使う (既定 false = 全部入り)。
-- 例外として、言語ランタイム・LSP サーバー、macOS 限定のクラウド / 開発 CLI、node に依存する nanobanana MCP は dig の既定を true にし、`skip_cli_tools=false` を明示した環境でのみインストールする。
+- 例外として、言語ランタイム・LSP サーバー、macOS 限定のクラウド / 開発 CLI と、その gcloud が作る ADC で認証する nano-banana MCP (同じく macOS 限定) は dig の既定を true にし、`skip_cli_tools=false` を明示した環境でのみインストールする。
 - `skip_secrets` は `install/common/secrets.sh` (`chezmoi init --apply` の後に単体で実行し、1Password から age 秘密鍵・API キー・SSH 秘密鍵を取得して適用する) だけが読む。キー未定義の旧 config で 1Password を呼ばないよう、既定を true にする。
 - `apply_ssh_keys` は、`mise run apply-ssh-keys` と `install/common/secrets.sh` が `--override-data` でその invocation だけ true にする data キー。
   `.chezmoi.toml.tmpl` には置かず config にも書かない (書くとそのマシンでは通常の `status` / `diff` でも 1Password から鍵を取得する)。
@@ -61,7 +61,7 @@ dotfiles を [chezmoi](https://www.chezmoi.io/) で管理するリポジトリ�
 secret の扱いは共通規約の「安全」節に従う。
 このリポジトリで secret の実値を出力しうるコマンドは次のとおりで、実行前に出力を捨てるかマスクを組み込む。
 
-- `chezmoi execute-template --init`: `home/.chezmoi.toml.tmpl` が fnox 注入の API キー (`GEMINI_API_KEY` 等) を `data.apiKeys` に平文展開する。
+- `chezmoi execute-template --init`: `home/.chezmoi.toml.tmpl` が fnox 注入の API キー (`GOOGLE_MAP_API_KEY` 等) を `data.apiKeys` に平文展開する。
 - `chezmoi data` / `chezmoi cat-config` / `chezmoi dump-config`: config に書かれた `data.apiKeys` を平文で出す。フラグの値は `chezmoi execute-template '{{ dig "skip_cli_tools" false . }}'` のようにキーを指定して読む。
 - `fnox exec -- printenv <KEY>` / `fnox exec -- env`: secret を復号した値を返す。
 - `pip config list` / `pip config debug`: `~/.config/pip/pip.conf` の token 入り index-url をそのまま出す。

@@ -12,8 +12,9 @@ chromeDevtools = "1.15.0"
 playwright = "0.0.86"
 # renovate: datasource=npm depName=@drawio/mcp
 drawio = "1.13.1"
-# renovate: datasource=github-releases depName=gemini-cli-extensions/nanobanana
-nanobanana = "v1.0.12"
+# mcp-v* の tag は release の資産を持たないので、v* の tag だけを追う
+# renovate: datasource=github-releases depName=GoogleCloudPlatform/genmedia-creative-studio extractVersion=^v(?<version>.+)
+genmedia = "3.26.1"
 
 # Nerd Fonts の release の版 (`# renovate:` 注釈で renovate が更新する)。
 # .chezmoitemplates/external-fonts.toml と、Windows でフォントを入れる install/windows/setup_powershell.ps1 (環境変数で渡す) が読む
