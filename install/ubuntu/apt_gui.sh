@@ -98,7 +98,7 @@ function main() {
     install_apt_apps
     install_chrome
     install_snap_apps
-    log_step "=== Ubuntu GUI apps setup finished ==="
+    log_step "=== All Ubuntu GUI apps installed! ==="
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

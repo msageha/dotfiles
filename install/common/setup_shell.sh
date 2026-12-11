@@ -70,7 +70,7 @@ if [[ -n "${SHELL_SESSION_HISTFILE_SHARED-}" ]]; then
     SHELL_SESSION_HISTFILE_SHARED="$HISTFILE"
 fi
 # 多くの installer は ZDOTDIR を見ずに ~/.zshrc へ書く (ZDOTDIR は export しないので子のプロセスに渡らない)。
-# ~/.config/zsh へ移した後に installer が作った ~/.zshrc と、移せずに残した ~/.zshrc を読む
+# 移行の後に作られた ~/.zshrc と、移せずに残した ~/.zshrc を読む
 if [[ -r "$HOME/.zshrc" ]]; then
     source "$HOME/.zshrc"
 fi

@@ -102,6 +102,7 @@ sh -c "$(curl -fsSL get.chezmoi.io)" -- -b "$HOME/.local/bin" init --one-shot --
 
 - VS Code: Custom CSS の拡張機能から `settings/common/vscode/styles.css` を読み込む。
 - BetterTouchTool / Raycast / Stream Deck (macOS): 適用時に開く各アプリのダイアログで、設定を取り込む。
+  ダイアログは設定ファイルが変わったときだけ開く。取り込み直すときは `~/.local/state/chezmoi/` の `btt-preset.sha256`・`raycast-config.sha256`・`streamdeck-profile.sha256` のうち対象のものを消し、`bash ~/.local/share/chezmoi/install/macos/app_settings.sh` を実行する (`chezmoi apply` では再実行されない)。
   初回の適用中に出る System Events の操作の許可も許可する (BetterTouchTool をログイン項目に登録するのに使う)。
 - 個人アカウントの Claude Code / Codex を使うマシン (macOS / Linux): `claude-private` / `codex-private` は、既定の `claude` / `codex` と指示文・skill などを共有し、ログインとセッションの状態を分けて起動する。初回に、`claude-private` の中で `/login` を、`codex-private login` を実行して、個人アカウントでログインする。
 - Sakana の fugu を Claude Code で使う: `claude-fugu` は `FUGU_API_KEY` で、`claude-fugu-cyber` は従量課金の `FUGU_PAYG_API_KEY` で fugu-cyber を使う Claude Code を起動する。

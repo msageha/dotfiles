@@ -4,8 +4,8 @@ declare -F log_step >/dev/null 2>&1 || source "$(dirname "${BASH_SOURCE[0]}")/..
 
 state_dir="$HOME/.local/state/chezmoi"
 
-# 設定ファイルを開くとアプリが import を始めるので、前回開いたときから内容が変わったときだけ開く。
-# 再 import させたいときは $state_dir/<name>.sha256 を消して、このスクリプトを単体で実行する (呼び出し元は run_once で再実行されない)
+# 設定ファイルを開くとアプリが import を始めるので、前回の import から内容が変わったときだけ開く。
+# 再 import させたいときは $state_dir/<name>.sha256 を消す
 function open_if_changed() {
     local label="$1" file="$2" hash_file="$state_dir/$3.sha256" current_hash
     current_hash="$(shasum -a 256 "$file" | awk '{print $1}')"
