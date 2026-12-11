@@ -43,4 +43,7 @@
 .gemini/.env
 {{- /* Gemini CLI の設定 (Maps の API key を含む)。Antigravity CLI は ~/.gemini/antigravity-cli/settings.json を読み、このファイルは読まない */}}
 .gemini/settings.json
+{{- /* 以前の nano-banana MCP server (gemini-cli-extensions/nanobanana) の source と build 生成物。
+       ~/.claude.json を管理しない環境では、それが登録したまま残る旧 server を消さない */}}
+.local/share/nanobanana-mcp
 {{- end }}

@@ -455,6 +455,30 @@
             "timeout": 5
           }
         ]
+      },
+{{- /* nano-banana MCP (genmedia-creative-studio v3.26.1) の呼び出しを、生成の前に検査する。
+       1 つ目: server は画像を生成して課金した後に保存先を解釈し、output_directory を省く (文字列でない・空白だけの値を含む) と保存も返却もせず、
+       tool の結果にもそれを出さない。絶対パスだとそこでエラーにし、~ で始まるパスは展開せずに project の中へ ~ という名前のディレクトリを作る。
+       tool の description はどれも書かないので、モデルが書きがちなこの 3 つを止める
+       (保存先の検査の全体は upstream に任せる)。保存しなかった画像を response で返す upstream の修正 (GoogleCloudPlatform/genmedia-creative-studio#2259)
+       が入った版では、省いた呼び出しは止めなくてよい。
+       2 つ目: server は ADC で認証するので、gs:// の入力と GCS への出力はユーザーが触れる全 bucket に届く。この tool は permissions.allow で確認なしに
+       通すので、GCS の入出力を止め、読み書きを project のローカルファイルに絞る。http(s):// の入力も、background などで Interactions API を使う呼び出しでは
+       URI のまま送られるので止める。bucket と output_gcs_bucket は、schema に無いが server が受け付ける gcs_bucket_uri の別名 */}}
+      {
+        "matcher": "mcp__nano-banana__nanobanana_image_generation",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if ! cat | jq -e 'def trimmed: if type == \"string\" then gsub(\"^[[:space:]]+|[[:space:]]+$\"; \"\") else \"\" end; .tool_input.output_directory | trimmed | . != \"\" and (test(\"^[/~]\") | not)' >/dev/null 2>&1; then echo 'BLOCKED: nanobanana_image_generation bills for the image before it saves it. It discards the image when output_directory is omitted, fails when output_directory is an absolute path, and does not expand a leading ~. Retry with output_directory set to a path relative to the current project directory.' >&2; exit 2; fi",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "if ! cat | jq -e 'def trimmed: if type == \"string\" then gsub(\"^[[:space:]]+|[[:space:]]+$\"; \"\") else \"\" end; .tool_input | ([.gcs_bucket_uri, .bucket, .output_gcs_bucket] | any(trimmed != \"\")) or ([(.images | arrays | .[]), .base_image, .mask_image] | any(trimmed | test(\"^(gs|https?)://\"))) | not' >/dev/null 2>&1; then echo 'BLOCKED: nano-banana is set up to read and write only local files in the current project directory. Retry without gcs_bucket_uri and without gs:// or http(s):// URIs, passing input images as local file paths.' >&2; exit 2; fi",
+            "timeout": 5
+          }
+        ]
       }
     ],
 {{- /* osascript は macOS 専用 */}}

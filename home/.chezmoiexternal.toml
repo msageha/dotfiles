@@ -33,14 +33,13 @@ executable = true
 
 {{ end }}
 
-{{- /* Claude Code の nano-banana MCP server。npm に公開されていないため release の source archive を展開し、
-      run_onchange_after_95_nanobanana-mcp.sh.tmpl が build する。build 生成物 (dist / node_modules) を apply で消さないよう exact は付けない。
-      条件は build に要る node の導入条件 (mise config と同じ dig 既定 true) で、run_onchange_after_95 と .chezmoitemplates/claude.json も同じ式を使う */}}
-{{ if and (ne .chezmoi.os "windows") (not (dig "skip_cli_tools" true .)) }}
-[".local/share/nanobanana-mcp"]
-type = "archive"
-url = "https://github.com/gemini-cli-extensions/nanobanana/archive/refs/tags/{{ .mcp.nanobanana }}.tar.gz"
-stripComponents = 1
+{{- /* Claude Code の nano-banana MCP server。release の tarball は Veo 等の別の server も同梱するので、使う 1 つだけを取り出す。
+      ADC で GCP の Vertex AI に認証するので、ADC を作る gcloud を入れる環境 (mise config の gcloud と同じ式) だけに置く。.chezmoitemplates/claude.json も同じ式を使う */}}
+{{ if and (eq .chezmoi.os "darwin") (not (dig "skip_cli_tools" true .)) }}
+[".local/share/genmedia-mcp/mcp-nanobanana-go"]
+type = "archive-file"
+url = "https://github.com/GoogleCloudPlatform/genmedia-creative-studio/releases/download/v{{ .mcp.genmedia }}/genmedia-mcp-servers_{{ .chezmoi.os }}_{{ .chezmoi.arch }}.tar.gz"
+path = "mcp-nanobanana-go"
 {{ end }}
 
 {{ if and (ne .chezmoi.os "windows") (not (dig "skip_gui_tools" false .)) }}
