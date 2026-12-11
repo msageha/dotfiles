@@ -59,7 +59,7 @@ function Set-ContextMenuSettings {
     # この CLSID の InprocServer32 を空の既定値で登録すると、Windows 11 が簡略メニューを読み込めず
     # 従来のメニューを表示する。Windows 10 では参照されない。反映は Main 末尾の Restart-Explorer で行う。
     $key = 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32'
-    New-Item -Path $key -Force | Out-Null
+    if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
     Set-ItemProperty -Path $key -Name '(Default)' -Value ''
 }
 
@@ -125,7 +125,7 @@ function Set-TaskbarSettings {
     Set-RegistryDword $SearchKey 'SearchboxTaskbarMode' 0 # 検索ボックスを非表示
 
     Set-UcpdProtectedDword $ExplorerAdvancedKey 'TaskbarDa' 0 # ウィジェットを非表示 (Windows 11)
-    New-Item -Path $feeds -Force -ErrorAction SilentlyContinue | Out-Null
+    if (-not (Test-Path $feeds)) { New-Item -Path $feeds -Force -ErrorAction SilentlyContinue | Out-Null }
     Set-UcpdProtectedDword $feeds 'ShellFeedsTaskbarViewMode' 2 # ニュースと関心事項を非表示 (Windows 10)
 
     Set-RegistryDword $ExplorerAdvancedKey 'TaskbarMn' 0         # Chat アイコンを非表示
@@ -161,7 +161,7 @@ function Set-PowerSettings {
 function Set-ClipboardSettings {
     Write-Step 'クリップボード履歴を有効化しています...'
     $clipboard = 'HKCU:\Software\Microsoft\Clipboard'
-    New-Item -Path $clipboard -Force -ErrorAction SilentlyContinue | Out-Null
+    if (-not (Test-Path $clipboard)) { New-Item -Path $clipboard -Force -ErrorAction SilentlyContinue | Out-Null }
     Set-RegistryDword $clipboard 'EnableClipboardHistory' 1 # Win+V の履歴を有効化
 }
 
@@ -181,7 +181,7 @@ function Enable-DeveloperMode {
         return
     }
 
-    $command = "New-Item -Path '$path' -Force | Out-Null; New-ItemProperty -Path '$path' -Name AllowDevelopmentWithoutDevLicense -Value 1 -PropertyType DWord -Force | Out-Null"
+    $command = "if (-not (Test-Path '$path')) { New-Item -Path '$path' -Force | Out-Null }; New-ItemProperty -Path '$path' -Name AllowDevelopmentWithoutDevLicense -Value 1 -PropertyType DWord -Force | Out-Null"
     if (Invoke-AsAdministrator $command '開発者モードの有効化') {
         Write-Step '開発者モードを有効化しました。'
     }
@@ -304,7 +304,7 @@ function Set-StartMenuSettings {
 
     Set-RegistryDword $SearchKey 'BingSearchEnabled' 0                    # 検索での Web 結果を無効化
     Set-RegistryDword $ExplorerAdvancedKey 'Start_IrisRecommendations' 0 # 「おすすめ」表示を無効化
-    New-Item -Path $start -Force -ErrorAction SilentlyContinue | Out-Null
+    if (-not (Test-Path $start)) { New-Item -Path $start -Force -ErrorAction SilentlyContinue | Out-Null }
     Set-RegistryDword $start 'ShowRecentList' 0                          # 最近追加したアプリの表示を無効化
 }
 
