@@ -1,4 +1,5 @@
-function __fenv_load_fnox
+# profile の secret を key と value の NUL 区切りで出力する (複数行の値を保つため)。fnox の設定が無ければ何も出さない
+function __fenv_fnox_export
     set -l selected "$argv[1]"
     type -q fnox; or return 0
 
@@ -26,16 +27,10 @@ function __fenv_load_fnox
         return $fnox_status
     end
 
-    # env 形式は値によって quote の規則が変わり、複数行の値は行をまたぐので、JSON から key と value を NUL 区切りで取り出す
-    set -l pairs (printf '%s\n' $fnox_json | jq -j '.secrets | to_entries[] | .key, "\u0000", .value, "\u0000"' | string split0)
-    if test $pipestatus[2] -ne 0
+    # env 形式は値によって quote の規則が変わり、複数行の値は行をまたぐので、JSON から取り出す
+    printf '%s\n' $fnox_json | jq -j '.secrets | to_entries[] | .key, "\u0000", .value, "\u0000"'
+    or begin
         echo "fenv: failed to parse fnox output" >&2
         return 1
-    end
-    # 次の fenv が切り替えの前に消せるよう、入れた変数と値を記録する (fenv.fish)
-    while set -q pairs[2]
-        set -gx $pairs[1] $pairs[2]; or return
-        set -ga __fenv_fnox_set $pairs[1] $pairs[2]
-        set -e pairs[1..2]
     end
 end

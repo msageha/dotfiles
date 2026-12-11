@@ -6,6 +6,8 @@
 .vimrc
 .alias
 .zprofile
+{{- /* fenv の fnox の読み込みは __fenv_fnox_export.fish へ移した */}}
+.config/fish/functions/__fenv_load_fnox.fish
 {{- end }}
 {{- /* 以下はコーディングエージェント設定を配布していた環境だけで消す (.chezmoiignore の $skipCodingAgent と同じ条件)。
        .chezmoiignore で親ディレクトリを ignore しても、その配下は .chezmoiremove で消えるため、ここで条件を付ける */}}
