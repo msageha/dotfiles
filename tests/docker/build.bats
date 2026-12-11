@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 
 # バリアント表 (tag / base image / skip_cli_tools / Dockerfile) は mise.toml の build-<tag> タスクが単一ソース。
+# sort と comm の順序と、下の tag の期待値を locale の照合順序 (en_US.UTF-8 は '-' を無視する等) に依らせない
+export LC_ALL=C
 # 各関数は 1 バリアントを "<tag> <base image> <skip_cli_tools> <Dockerfile>" の 1 行で、tag の順に返す。
 mise_variants() {
     sed -nE 's/^run = "mise run docker-build ([^"]+)"$/\1/p' mise.toml | sort
