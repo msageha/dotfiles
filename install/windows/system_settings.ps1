@@ -7,7 +7,9 @@ if (-not (Get-Variable DotfilesLibLoaded -Scope Script -ErrorAction SilentlyCont
 $ExplorerAdvancedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 $SearchKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search'
 
+# 既存のキーに New-Item -Force を使うとキーが作り直されてほかの値が消えるので、キーが無いときだけ作る
 function Set-RegistryDword([string]$Path, [string]$Name, [int]$Value) {
+    if (-not (Test-Path $Path)) { New-Item -Path $Path -Force | Out-Null }
     New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType DWord -Force | Out-Null
 }
 
@@ -125,7 +127,6 @@ function Set-TaskbarSettings {
     Set-RegistryDword $SearchKey 'SearchboxTaskbarMode' 0 # 検索ボックスを非表示
 
     Set-UcpdProtectedDword $ExplorerAdvancedKey 'TaskbarDa' 0 # ウィジェットを非表示 (Windows 11)
-    if (-not (Test-Path $feeds)) { New-Item -Path $feeds -Force -ErrorAction SilentlyContinue | Out-Null }
     Set-UcpdProtectedDword $feeds 'ShellFeedsTaskbarViewMode' 2 # ニュースと関心事項を非表示 (Windows 10)
 
     Set-RegistryDword $ExplorerAdvancedKey 'TaskbarMn' 0         # Chat アイコンを非表示
@@ -161,7 +162,6 @@ function Set-PowerSettings {
 function Set-ClipboardSettings {
     Write-Step 'クリップボード履歴を有効化しています...'
     $clipboard = 'HKCU:\Software\Microsoft\Clipboard'
-    if (-not (Test-Path $clipboard)) { New-Item -Path $clipboard -Force -ErrorAction SilentlyContinue | Out-Null }
     Set-RegistryDword $clipboard 'EnableClipboardHistory' 1 # Win+V の履歴を有効化
 }
 
@@ -304,7 +304,6 @@ function Set-StartMenuSettings {
 
     Set-RegistryDword $SearchKey 'BingSearchEnabled' 0                    # 検索での Web 結果を無効化
     Set-RegistryDword $ExplorerAdvancedKey 'Start_IrisRecommendations' 0 # 「おすすめ」表示を無効化
-    if (-not (Test-Path $start)) { New-Item -Path $start -Force -ErrorAction SilentlyContinue | Out-Null }
     Set-RegistryDword $start 'ShowRecentList' 0                          # 最近追加したアプリの表示を無効化
 }
 

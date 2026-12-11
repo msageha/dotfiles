@@ -97,14 +97,8 @@ function Install-AntigravityCli([string]$Version) {
 
 # コーディングエージェントの設定は MCP server を npx で起動する
 function Install-NodeJs {
-    # このプロセスの PATH は Node.js を入れる前のシェルから継いだままでありうるので、レジストリの PATH を足して探す。
-    # winget のある WindowsApps は、winget.ps1 が PATH に足しても別プロセスのこのスクリプトには届かないので、ここでも足す
-    $env:Path = @(
-        [Environment]::GetEnvironmentVariable('Path', 'Machine')
-        [Environment]::GetEnvironmentVariable('Path', 'User')
-        (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps')
-        $env:Path
-    ) -join ';'
+    # このプロセスの PATH は Node.js を入れる前のシェルから継いだままでありうるので、レジストリの PATH を反映してから探す
+    Update-SessionPath
     if (Get-Command npx -ErrorAction SilentlyContinue) {
         Write-Step 'npx is already available. Skipping Node.js installation.'
         return
@@ -112,7 +106,7 @@ function Install-NodeJs {
     Write-Step 'Installing Node.js LTS via winget...'
     winget install --id OpenJS.NodeJS.LTS --exact --source winget --accept-package-agreements --accept-source-agreements
     if ($LASTEXITCODE -ne 0) { throw "winget install OpenJS.NodeJS.LTS failed: exit code $LASTEXITCODE" }
-    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + $env:Path
+    Update-SessionPath
     if (-not (Get-Command npx -ErrorAction SilentlyContinue)) { throw 'npx was not found after installing Node.js LTS.' }
 }
 

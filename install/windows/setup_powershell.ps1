@@ -7,16 +7,6 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if (-not (Get-Variable DotfilesLibLoaded -Scope Script -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'lib.ps1') }
 
-# winget で入れたコマンドを現在の session の PATH に反映する。
-# 置き換えるとプロセス固有の追加分 (CI が GITHUB_PATH で足したパス等) が落ちるため、足りない分だけ追記する
-function Update-SessionPath {
-    $machine = [System.Environment]::GetEnvironmentVariable('Path', 'Machine')
-    $user    = [System.Environment]::GetEnvironmentVariable('Path', 'User')
-    $current = @($env:Path -split ';' | Where-Object { $_ })
-    $added   = @((($machine, $user) -join ';') -split ';' | Where-Object { $_ -and ($current -notcontains $_) })
-    $env:Path = ($current + $added) -join ';'
-}
-
 $WindowsTerminalFont = 'SauceCodePro NF'
 $WindowsTerminalColorScheme = 'Dracula'
 
@@ -33,7 +23,7 @@ function Install-Starship {
     winget install --id Starship.Starship --exact --source winget `
         --accept-package-agreements --accept-source-agreements
     if ($LASTEXITCODE -ne 0) {
-        Write-Warn "Starship のインストールが終了コード $LASTEXITCODE で失敗しました。`winget install --id Starship.Starship` で入れると、プロファイルの starship 初期化が有効になります。"
+        Write-Warn "Starship のインストールが終了コード $LASTEXITCODE で失敗しました。winget install --id Starship.Starship で入れると、プロファイルの starship 初期化が有効になります。"
         return
     }
     Update-SessionPath

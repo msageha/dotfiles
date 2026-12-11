@@ -37,4 +37,14 @@ public class ChezmoiPower {
     [ChezmoiPower]::SetThreadExecutionState(0x80000001L) | Out-Null
 }
 
+# winget 等で入れたコマンドを現在の session の PATH に反映する。
+# 置き換えるとプロセス固有の追加分 (CI が GITHUB_PATH で足したパス等) が落ちるため、足りない分だけ追記する
+function Update-SessionPath {
+    $machine = [System.Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $user    = [System.Environment]::GetEnvironmentVariable('Path', 'User')
+    $current = @($env:Path -split ';' | Where-Object { $_ })
+    $added   = @((($machine, $user) -join ';') -split ';' | Where-Object { $_ -and ($current -notcontains $_) })
+    $env:Path = ($current + $added) -join ';'
+}
+
 $script:DotfilesLibLoaded = $true
