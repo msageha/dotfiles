@@ -34,7 +34,7 @@ version = "2026.12.2"
 # renovate: datasource=github-releases depName=anthropics/claude-code extractVersion=^v(?<version>.+)
 claude = "2.1.336"
 # renovate: datasource=github-releases depName=openai/codex extractVersion=^rust-v(?<version>.+)
-codex = "0.173.0"
+codex = "0.174.0"
 # renovate: datasource=github-releases depName=google-antigravity/antigravity-cli
 agy = "1.5.23"
 
