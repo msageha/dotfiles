@@ -5,13 +5,13 @@ user = "msageha"
 # コーディングエージェント設定が参照する MCP server のバージョン pin (`# renovate:` 注釈で renovate が更新する)
 [mcp]
 # renovate: datasource=npm depName=@upstash/context7-mcp
-context7 = "4.9.3"
+context7 = "4.9.4"
 # renovate: datasource=npm depName=chrome-devtools-mcp
 chromeDevtools = "1.15.0"
 # renovate: datasource=npm depName=@playwright/mcp
 playwright = "0.0.86"
 # renovate: datasource=npm depName=@drawio/mcp
-drawio = "1.13.1"
+drawio = "1.13.2"
 # mcp-v* の tag は release の資産を持たないので、v* の tag だけを追う
 # renovate: datasource=github-releases depName=GoogleCloudPlatform/genmedia-creative-studio extractVersion=^v(?<version>.+)
 genmedia = "3.26.1"
@@ -26,7 +26,7 @@ nerdFonts = "v3.5.1"
 # macOS は Homebrew で入れる
 [mise]
 # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)
-version = "2026.12.2"
+version = "2026.12.3"
 
 # コーディングエージェントの CLI の版 (`# renovate:` 注釈で renovate が公開から 7 日の猶予を経て更新する)。
 # macOS / Linux は mise の global config (dot_config/mise) で入れ、mise を使わない Windows は install/windows/coding_agent.ps1
