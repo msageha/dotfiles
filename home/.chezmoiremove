@@ -6,8 +6,6 @@
 .vimrc
 .alias
 .zprofile
-{{- /* 以前の nano-banana MCP server (gemini-cli-extensions/nanobanana) の source と build 生成物。genmedia-creative-studio の server に置き換えた */}}
-.local/share/nanobanana-mcp
 {{- end }}
 {{- /* 以下はコーディングエージェント設定を配布していた環境だけで消す (.chezmoiignore の $skipCodingAgent と同じ条件)。
        .chezmoiignore で親ディレクトリを ignore しても、その配下は .chezmoiremove で消えるため、ここで条件を付ける */}}
@@ -45,4 +43,7 @@
 .gemini/.env
 {{- /* Gemini CLI の設定 (Maps の API key を含む)。Antigravity CLI は ~/.gemini/antigravity-cli/settings.json を読み、このファイルは読まない */}}
 .gemini/settings.json
+{{- /* 以前の nano-banana MCP server (gemini-cli-extensions/nanobanana) の source と build 生成物。
+       ~/.claude.json を管理しない環境では、それが登録したまま残る旧 server を消さない */}}
+.local/share/nanobanana-mcp
 {{- end }}
