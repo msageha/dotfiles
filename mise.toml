@@ -100,7 +100,7 @@ run = "mise run docker-build debian-slim-min debian:trixie-slim true docker/Dock
 # Alpine は musl 環境なので最小構成だけを作る
 [tasks.build-alpine]
 description = "Alpine の最小構成のイメージをビルドする"
-run = "mise run docker-build alpine alpine:3.24 true docker/Dockerfile.alpine"
+run = "mise run docker-build alpine alpine:3.25 true docker/Dockerfile.alpine"
 
 [tasks.build-ubuntu-gpu]
 description = "Ubuntu + CUDA の CLI ツール入りのイメージをビルドする (amd64 のみ)"

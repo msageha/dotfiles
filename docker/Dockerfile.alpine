@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.29
-ARG BASE_IMAGE=alpine:3.24
+ARG BASE_IMAGE=alpine:3.25
 FROM ${BASE_IMAGE}
 
 ENV DOCKER_MACHINE_NAME="msageha-docker"
