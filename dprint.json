@@ -8,8 +8,8 @@
   ],
   "plugins": [
     "https://plugins.dprint.dev/json-0.27.0.wasm@35acab041a2296fcfe6b7385f8209550edb6ddbd6189ed3886898d49cd28ea46",
-    "https://plugins.dprint.dev/markdown-0.29.1.wasm@870a1b5b4754eacefa8503a41e157ef586d4ed9ec008613a61cf74d87970f5da",
-    "https://plugins.dprint.dev/toml-0.10.0.wasm@0a8af7f5fe70c7ec652d77198867b2a97a1e690d5f3697542c603610aa47d3b3",
+    "https://plugins.dprint.dev/markdown-0.30.0.wasm@29cbe6e6d8d73f0ab64b53fe1b7b00c6629cc9e96ecf355093fa5201bd3e9f36",
+    "https://plugins.dprint.dev/toml-0.11.0.wasm@0f879aa34970179cf748cd1ca54050c3f0b86a7d2cc21f7d89fab4b72cc55d10",
     "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm@40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae"
   ]
 }
