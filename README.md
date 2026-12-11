@@ -109,7 +109,7 @@ sh -c "$(curl -fsSL get.chezmoi.io)" -- -b "$HOME/.local/bin" init --one-shot ht
   auto mode は Anthropic 以外の API では判定が得られずに操作を拒否することがあるので、どちらも Manual mode で始まる (許可済みでない操作は対話で確認し、`-p` では拒否する)。
   鍵が chezmoi data に無い環境には設定ファイルを配らない (ファイルが無ければ `Settings file not found` で止まる)。
 - Claude Code の画像生成 (nano-banana MCP。macOS で `skip_cli_tools=false` のとき): GCP project `mzk-sandbox` の Vertex AI を Application Default Credentials で呼び、生成した分だけ同 project に課金する。初回に `gcloud auth application-default login` を実行する。
-  ローカルの入力画像は Claude Code を開いたディレクトリの中のファイルに限られ、保存先 (`output_directory`) はそのディレクトリからの相対パスで指定する。
+  ローカルの入力画像は Claude Code を開いたディレクトリの中のファイルに限られ、保存先 (`output_directory`) はそのディレクトリからの相対パスで指定する。GCS (`gs://` の入力と `gcs_bucket_uri`) は Claude Code の hook が止める。
 - 変更を push するマシン: SSH 秘密鍵を置いた後に、remote を SSH に切り替える。
 
   ```sh
