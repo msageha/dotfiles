@@ -3,7 +3,7 @@ set -euo pipefail
 declare -F log_step >/dev/null 2>&1 || source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 
 # BTT のアクティベート状態は CLI から確実に判定できないため、リンクを開いたらマーカーを作り、以降は開かない。
-# 再アクティベートするときはマーカーを消す
+# これを実行する run_onchange_after_96_btt-license は内容が変わらない限り再実行されないので、再アクティベートするときはマーカーを消してこのスクリプトを単体で実行する
 function activate_btt_license() {
     local marker="$HOME/.local/state/chezmoi/btt-activated"
     if [ -f "$marker" ]; then

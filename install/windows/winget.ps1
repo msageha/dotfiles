@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# winget (Windows Package Manager) を使える状態にする。winget を使う setup_powershell.ps1 と apps.ps1 より先に実行する。
+# winget (Windows Package Manager) を使える状態にする。winget を使う setup_powershell.ps1・apps.ps1・coding_agent.ps1 より先に実行する。
 # winget は Windows 10 / 11 の App Installer に同梱されるので、登録が済んでいないときだけ登録する。
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

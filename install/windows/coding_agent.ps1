@@ -1,6 +1,6 @@
 #!/usr/bin/env pwsh
-# Windows 向けコーディングエージェント CLI のインストール。macOS / Linux は mise の global config (dot_config/mise) で入れる。
-# 版はテンプレートが .chezmoidata.toml の coding_agents から CLAUDE_CODE_VERSION / CODEX_VERSION / AGY_VERSION で渡す。
+# Windows 向けコーディングエージェント CLI と、その設定が使う Node.js のインストール。macOS / Linux は mise の global config (dot_config/mise) で入れる。
+# CLI の版はテンプレートが .chezmoidata.toml の coding_agents から CLAUDE_CODE_VERSION / CODEX_VERSION / AGY_VERSION で渡す。
 # Renovate が公開から 7 日の猶予を経て上げた版だけを入れるため、最新版を取る公式インストーラーの既定と `<cmd> update` は使わない
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -95,6 +95,21 @@ function Install-AntigravityCli([string]$Version) {
     }
 }
 
+# コーディングエージェントの設定は MCP server を npx で起動する
+function Install-NodeJs {
+    # このプロセスの PATH は Node.js を入れる前のシェルから継いだままでありうるので、レジストリの PATH を反映してから探す
+    Update-SessionPath
+    if (Get-Command npx -ErrorAction SilentlyContinue) {
+        Write-Step 'npx is already available. Skipping Node.js installation.'
+        return
+    }
+    Write-Step 'Installing Node.js LTS via winget...'
+    winget install --id OpenJS.NodeJS.LTS --exact --source winget --accept-package-agreements --accept-source-agreements
+    if ($LASTEXITCODE -ne 0) { throw "winget install OpenJS.NodeJS.LTS failed: exit code $LASTEXITCODE" }
+    Update-SessionPath
+    if (-not (Get-Command npx -ErrorAction SilentlyContinue)) { throw 'npx was not found after installing Node.js LTS.' }
+}
+
 function Main {
     foreach ($name in 'AGY_VERSION', 'CLAUDE_CODE_VERSION', 'CODEX_VERSION') {
         if (-not (Test-Path "env:$name")) { throw "$name is not set; it must be set by the caller." }
@@ -103,6 +118,7 @@ function Main {
     Install-AntigravityCli $env:AGY_VERSION
     Install-ClaudeCode $env:CLAUDE_CODE_VERSION
     Install-Codex $env:CODEX_VERSION
+    Install-NodeJs
     Write-Step '=== All coding agents installed! ==='
 }
 

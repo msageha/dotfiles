@@ -232,7 +232,7 @@ if test "$human_shell" = true; and type -q fnox
     end
 
     # 起動時・プロンプト時は op signin しない (Touch ID 待ちで数秒止まり、タブを開く操作が固まるため)。
-    # 失効は config ごとに 1 回だけ通知し、signin は fnox の明示実行時 (下の fnox wrapper) に行う
+    # 失効は、通知した config が変わるまで繰り返し通知せず、signin は fnox の明示実行時 (下の fnox wrapper) に行う
     function __fnox_preauth_1password
         type -q op; or return 0
 

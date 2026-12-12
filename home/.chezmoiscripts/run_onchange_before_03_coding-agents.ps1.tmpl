@@ -8,5 +8,7 @@ Disable-SleepUntilExit
 $env:AGY_VERSION = '{{ .coding_agents.agy }}'
 $env:CLAUDE_CODE_VERSION = '{{ .coding_agents.claude }}'
 $env:CODEX_VERSION = '{{ .coding_agents.codex }}'
+{{- /* coding_agent.ps1 は Node.js を winget で入れる。run_once_before_02_windows とは別のプロセスなので、winget の PATH をここでも整える */}}
+{{   include "../install/windows/winget.ps1" }}
 {{   include "../install/windows/coding_agent.ps1" }}
 {{ end -}}

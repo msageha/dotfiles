@@ -28,7 +28,7 @@ dotfiles を [chezmoi](https://www.chezmoi.io/) で管理するリポジトリ�
 - bash / zsh で共有する環境変数・PATH・ツール統合は `dot_config/shell/` (`env.sh`・`integrations.sh`) に書く。
   Agent 用の環境変数を出す `dot_config/shell/agent-env.sh.tmpl` は、Claude Code の SessionStart hook も読む (`docs/agent-shell.md`)。
 - `tests/install` (install スクリプトの関数をスタブで検査) と `tests/docker` (`mise.toml` のバリアント表と CI matrix の一致) は、apply 済みの環境に依存しないので pre-push hook で回す。
-  `tests/files` は apply 後の `$HOME` を検査するので、`mise run test` (`bats -r tests/`。3 つ全てを回す) でだけ回る。
+  `tests/files` は apply 後の `$HOME` を検査するので、git hook では回らず、`mise run test` (`bats -r tests/`。3 つ全てを回す) で回る (worktree での手順は「source の編集」)。
 
 ## chezmoi data のフラグ
 
@@ -61,7 +61,7 @@ dotfiles を [chezmoi](https://www.chezmoi.io/) で管理するリポジトリ�
 secret の扱いは共通規約の「安全」節に従う。
 このリポジトリで secret の実値を出力しうるコマンドは次のとおりで、実行前に出力を捨てるかマスクを組み込む。
 
-- `chezmoi execute-template --init`: `home/.chezmoi.toml.tmpl` が fnox 注入の API キー (`GOOGLE_MAP_API_KEY` 等) を `data.apiKeys` に平文展開する。
+- `chezmoi execute-template --init` で `home/.chezmoi.toml.tmpl` を描画すると、fnox が注入した API キー (`GOOGLE_MAP_API_KEY` 等) が `data.apiKeys` に平文で入る。
 - `chezmoi data` / `chezmoi cat-config` / `chezmoi dump-config`: config に書かれた `data.apiKeys` を平文で出す。フラグの値は `chezmoi execute-template '{{ dig "skip_cli_tools" false . }}'` のようにキーを指定して読む。
 - `fnox exec -- printenv <KEY>` / `fnox exec -- env`: secret を復号した値を返す。
 - `pip config list` / `pip config debug`: `~/.config/pip/pip.conf` の token 入り index-url をそのまま出す。
