@@ -37,7 +37,7 @@ claude = "2.1.337"
 # renovate: datasource=github-releases depName=openai/codex extractVersion=^rust-v(?<version>.+)
 codex = "0.174.0"
 # renovate: datasource=github-releases depName=google-antigravity/antigravity-cli
-agy = "1.5.24"
+agy = "1.5.25"
 
 # パッケージマネージャーが入れる版の、公開からの最低経過日数。乗っ取られたアカウントから公開された悪性の版は数日以内に
 # 検知・削除されることが多いので、その間に依存を更新しても入れないようにする。Renovate を使わず手で更新するリポジトリにも効く。
