@@ -63,6 +63,8 @@ RUN --mount=type=bind,target=/tmp/dotfiles \
   "skip_gui_tools = ${SKIP_GUI_TOOLS}" \
   > "$HOME/.config/chezmoi/chezmoi.toml" && \
   chezmoi apply --source=/tmp/dotfiles && \
+  # go は ~/.cache/go/mod (GOMODCACHE) を read-only で作るので、書き込みを許してから消す
+  if [ -d "$HOME/.cache" ]; then chmod -R u+w "$HOME/.cache"; fi && \
   rm -rf "$HOME/.cache" && \
   # java の src.zip はランタイムに要らない
   rm -f "$HOME/.local/share/mise/installs/java/"*/lib/src.zip && \
