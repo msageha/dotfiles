@@ -33,7 +33,7 @@ version = "2026.12.3"
 # (環境変数で渡す) が公式インストーラーか GitHub release から入れる
 [coding_agents]
 # renovate: datasource=github-releases depName=anthropics/claude-code extractVersion=^v(?<version>.+)
-claude = "2.1.336"
+claude = "2.1.337"
 # renovate: datasource=github-releases depName=openai/codex extractVersion=^rust-v(?<version>.+)
 codex = "0.174.0"
 # renovate: datasource=github-releases depName=google-antigravity/antigravity-cli
