@@ -167,7 +167,7 @@ API キーは `fnox.toml` に暗号化して置き、`chezmoi.toml` と、キー
 悪性パッケージを遮断する [Takumi Guard](https://shisho.dev/docs/ja/t/guard/quickstart/npm/) 経由でパッケージを取得する。
 macOS / Linux では Go (`GOPROXY`) はどの構成でも、npm / pip / uv / cargo は `skip_cli_tools=false` のときだけ設定する。Windows では `skip_windows_extras=false` のときに npm と cargo を設定する。
 Go と cargo は Takumi Guard から取得できないものを直接取りに行かない。Go の private module は `go env -w GOPRIVATE=<pattern>` で設定する (apply は `go env -w` で足した設定を残す)。
-cargo は crates.io を Takumi Guard に置き換え、token を `~/.cargo/credentials.toml` に置く。Rust 1.74 より前の cargo は Takumi Guard の token を送れず、crate の解決が失敗する。旧名の `~/.cargo/config` があると cargo はそちらを優先するので、中身を `~/.cargo/config.toml` に移して消す。
+cargo は crates.io を Takumi Guard に置き換え、token を `~/.cargo/credentials.toml` に置く。Rust 1.74 より前の cargo は Takumi Guard の token を送れず、crate の解決が失敗する。旧名の `~/.cargo/config` / `~/.cargo/credentials` があると cargo はそちらを使うので、中身を `.toml` の付く名前に移して消す。`cargo vendor` は既定で置き換えを無視して crates.io から取るので `--respect-source-config` を付け、`cargo search` / `cargo publish` など crates.io の API を使うコマンドには `--registry crates-io` を付ける。
 
 公開から 7 日 (`home/.chezmoidata.toml` の `packages.minimumReleaseAgeDays`) 経っていない版を入れない猶予も設定する。npm / pnpm / pip / uv / cargo は `skip_cli_tools=false` のときだけ (Windows では npm と cargo を `skip_windows_extras=false` のときに)、mise は `skip_cli_tools` によらず global の設定に入れる。
 
