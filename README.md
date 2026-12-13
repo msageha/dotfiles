@@ -165,12 +165,13 @@ API キーは `fnox.toml` に暗号化して置き、`chezmoi.toml` と、キー
 | `TAKUMI_GUARD_API_KEY` | Takumi Guard (下記) の token。空なら匿名で使う                                                      |
 
 悪性パッケージを遮断する [Takumi Guard](https://shisho.dev/docs/ja/t/guard/quickstart/npm/) 経由でパッケージを取得する。
-macOS / Linux では Go (`GOPROXY`) はどの構成でも、npm / pip / uv は `skip_cli_tools=false` のときだけ設定する。Windows では `skip_windows_extras=false` のときに npm だけを設定する。
-Go は Takumi Guard から取得できないものを直接取りに行かないので、private module は `go env -w GOPRIVATE=<pattern>` で設定する (apply は `go env -w` で足した設定を残す)。
+macOS / Linux では Go (`GOPROXY`) はどの構成でも、npm / pip / uv / cargo は `skip_cli_tools=false` のときだけ設定する。Windows では `skip_windows_extras=false` のときに npm と cargo を設定する。
+Go と cargo は Takumi Guard から取得できないものを直接取りに行かない。Go の private module は `go env -w GOPRIVATE=<pattern>` で設定する (apply は `go env -w` で足した設定を残す)。
+cargo は crates.io を Takumi Guard に置き換え、token を `~/.cargo/credentials.toml` に置く。Rust 1.74 より前の cargo は Takumi Guard の token を送れず、crate の解決が失敗する。旧名の `~/.cargo/config` があると cargo はそちらを優先するので、中身を `~/.cargo/config.toml` に移して消す。
 
 公開から 7 日 (`home/.chezmoidata.toml` の `packages.minimumReleaseAgeDays`) 経っていない版を入れない猶予も設定する。npm / pnpm / pip / uv / cargo は `skip_cli_tools=false` のときだけ (Windows では npm と cargo を `skip_windows_extras=false` のときに)、mise は `skip_cli_tools` によらず global の設定に入れる。
 
-- npm・uv・cargo は、lockfile にある版はそのまま使い、新しく解決する版にだけ猶予をかける。cargo は Rust 1.100 以降が読む。`cargo install` は、入れる crate の版には猶予をかけず、Cargo.lock を同梱しない crate の依存の解決にだけかける。旧名の `~/.cargo/config` があると cargo はそちらを優先するので、中身を `~/.cargo/config.toml` に移して消す。uv の猶予は Takumi Guard の index から取る package にだけかかる (プロジェクトが指定した別の index には効かない)。
+- npm・uv・cargo は、lockfile にある版はそのまま使い、新しく解決する版にだけ猶予をかける。cargo は Rust 1.100 以降が読む。`cargo install` は、入れる crate の版には猶予をかけず、Cargo.lock を同梱しない crate の依存の解決にだけかける。uv の猶予は Takumi Guard の index から取る package にだけかかる (プロジェクトが指定した別の index には効かない)。
 - mise は、`latest` や `node = "26"` のような版の解決にだけ猶予をかけ、exact version の指定と `mise.lock` にある版には効かない。公開日時を返さない backend の版にも効かない。
 - pnpm は、lockfile に猶予中の版があると install を止める。
 - pip は index ごとに猶予を外せず、公開日時を返さない index (private registry 等) では install が止まる。日数の形式は pip 26.1 以降が読み、pip 26.0 は `install` や `list` などがエラーで止まる (それより前の pip は設定を無視する)。
