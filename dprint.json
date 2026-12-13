@@ -7,9 +7,9 @@
     "**/modify_*"
   ],
   "plugins": [
-    "https://plugins.dprint.dev/json-0.28.1.wasm@e5b1fca2167c16bc0fc4f91b62de2173fbc9d3e141665574cee8974926f77891",
-    "https://plugins.dprint.dev/markdown-0.30.1.wasm@1bb73d3965dece9ce8e851c3a68c4a2b73c8e1502588833518b5917008859eb5",
-    "https://plugins.dprint.dev/toml-0.11.1.wasm@a024d5a98ba30431e2515dee41081f918363282a6c9d40d29be24747744cd3c4",
+    "https://plugins.dprint.dev/json-0.28.2.wasm@f794e524fa2f9fca7dfb09e27569ab56ce4e80942d2f2c0f5e557fec6a3b0849",
+    "https://plugins.dprint.dev/markdown-0.30.2.wasm@941e6b048fa32e38d62a73266b09bf67a25155d53b5fa1c4615188c9a68ea02a",
+    "https://plugins.dprint.dev/toml-0.11.2.wasm@0961f523887238d610fee45f645e5ce081a46d6ffe2538ff89557ca68431229f",
     "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm@40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae"
   ]
 }
