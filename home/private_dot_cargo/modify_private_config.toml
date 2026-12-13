@@ -1,0 +1,15 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  cargo のユーザー設定の registry.global-min-publish-age だけを差し替え、手で足した設定 (registry の差し替え・build 設定等) は
+  温存する。TOML として読み書きするので、コメントとキーの順序は保たれない。
+  依存の解決で公開から日の浅い版を選ばない。Rust 1.100 以降の cargo が読み、それより前の cargo は無視する。
+  Cargo.lock にある版と cargo install / cargo binstall には効かない。
+*/ -}}
+{{- $config := dict -}}
+{{- with trim (dig "stdin" "" .chezmoi) -}}
+{{-   $config = fromToml . -}}
+{{- end -}}
+{{- $registry := dig "registry" (dict) $config -}}
+{{- $_ := set $registry "global-min-publish-age" (printf "%d days" .packages.minimumReleaseAgeDays) -}}
+{{- $_ = set $config "registry" $registry -}}
+{{- toToml $config -}}

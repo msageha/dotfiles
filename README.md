@@ -164,19 +164,24 @@ API キーは `fnox.toml` に暗号化して置き、`chezmoi.toml` と、キー
 | `SONATYPE_GUIDE_TOKEN` | Claude Code の sonatype-guide plugin                                                                |
 | `TAKUMI_GUARD_API_KEY` | Takumi Guard (下記) の token。空なら匿名で使う                                                      |
 
-macOS / Linux では、パッケージを悪性パッケージを遮断する [Takumi Guard](https://shisho.dev/docs/ja/t/guard/quickstart/npm/) 経由で取得する。
-Go (`GOPROXY`) はどの構成でも、npm / pip / uv は `skip_cli_tools=false` のときだけ設定する。
+パッケージを悪性パッケージを遮断する [Takumi Guard](https://shisho.dev/docs/ja/t/guard/quickstart/npm/) 経由で取得する。
+macOS / Linux では Go (`GOPROXY`) はどの構成でも、npm / pip / uv は `skip_cli_tools=false` のときだけ設定する。Windows では `skip_windows_extras=false` のときに npm だけを設定する。
 Go は Takumi Guard から取得できないものを直接取りに行かないので、private module は `go env -w GOPRIVATE=<pattern>` で設定する (apply は `go env -w` で足した設定を残す)。
 
-公開から 7 日 (`home/.chezmoidata.toml` の `packages.minimumReleaseAgeDays`) 経っていない版を入れない猶予も設定する。npm / pnpm / pip / uv は `skip_cli_tools=false` のときだけ、mise は `skip_cli_tools` によらず global の設定に入れる。
+公開から 7 日 (`home/.chezmoidata.toml` の `packages.minimumReleaseAgeDays`) 経っていない版を入れない猶予も設定する。npm / pnpm / pip / uv / cargo は `skip_cli_tools=false` のときだけ (Windows では npm と cargo を `skip_windows_extras=false` のときに)、mise は `skip_cli_tools` によらず global の設定に入れる。
 
-- npm と uv は、lockfile にある版はそのまま使い、新しく解決する版にだけ猶予をかける。uv の猶予は Takumi Guard の index から取る package にだけかかる (プロジェクトが指定した別の index には効かない)。
+- npm・uv・cargo は、lockfile にある版はそのまま使い、新しく解決する版にだけ猶予をかける。cargo は Rust 1.100 以降が読み、`cargo install` には効かない。旧名の `~/.cargo/config` があると cargo はそちらを優先するので、中身を `~/.cargo/config.toml` に移して消す。uv の猶予は Takumi Guard の index から取る package にだけかかる (プロジェクトが指定した別の index には効かない)。
 - mise は、`latest` や `node = "26"` のような版の解決にだけ猶予をかけ、exact version の指定と `mise.lock` にある版には効かない。公開日時を返さない backend の版にも効かない。
 - pnpm は、lockfile に猶予中の版があると install を止める。
 - pip は index ごとに猶予を外せず、公開日時を返さない index (private registry 等) では install が止まる。日数の形式は pip 26.1 以降が読み、pip 26.0 は `install` や `list` などがエラーで止まる (それより前の pip は設定を無視する)。
-- npm と pnpm の猶予は registry が返す公開日時で判定するので、公開日時を返さない registry (private registry 等) の package には効かない。
+- npm・pnpm・cargo の猶予は registry が返す公開日時で判定するので、公開日時を返さない registry (private registry 等) の package には効かない。
 - 猶予中の版がすぐ要るとき、npm はその実行に `--min-release-age=0`、pip は `--uploaded-prior-to P0D` を付け、mise は `MISE_MINIMUM_RELEASE_AGE=0s` を環境変数で渡す。pnpm と uv では、その実行だけ外しても次の install や lock で止まるか版が戻るので、プロジェクトに例外を書く (pnpm は `pnpm-workspace.yaml` の `minimumReleaseAgeExclude` に `- "<package>"`、uv は `pyproject.toml` の `[tool.uv.exclude-newer-package]` に `"<package>" = false`)。
 - Go の `go` コマンドには猶予の設定が無いので設定しない。
+
+猶予のほかに、npm と pnpm で次の制限を設定する。
+
+- npm は git と URL の依存を直接依存にだけ許す (`allow-git=root` / `allow-remote=root`)。これらは registry を経ないので、Takumi Guard の検査も猶予も効かない。tarball を registry の URL の配下以外 (別のホストや別のパス) から配る registry では、その registry の推移的依存も止まる。`allow-remote` は npm 11.15 以降が読み、それより前の npm は Unknown user config の警告を出す。
+- pnpm は、以前の版にあった trusted publishing / provenance が無い版を拒否する (`trustPolicy: no-downgrade`)。lockfile にある版も対象で、該当する版を含むプロジェクトは install が止まる。正当な理由で失った package は、プロジェクトの `pnpm-workspace.yaml` の `trustPolicyExclude` に `- "<package>@<version>"` を書いて外す。
 
 コーディングエージェントの CLI (Claude Code / Codex / Antigravity) と、Linux で入れる mise 本体は、`home/.chezmoidata.toml` で版を固定し、Renovate が公開から 7 日経った版に上げる。CLI の自己更新は止めているので、`claude update` などで上げず、Renovate の PR を待つ。macOS / Linux では CLI を mise で入れる。
 

@@ -1,8 +1,9 @@
 {{- /*
-  pnpm のグローバル設定 (config.yaml。`pnpm config set -g` の書き込み先) の minimumReleaseAge (単位は分) だけを差し替え、
-  ほかの設定は温存する。キーの引用や文書終端 (`...`) があっても壊さないよう、行ではなく YAML として読み書きする
+  pnpm のグローバル設定 (config.yaml。`pnpm config set -g` の書き込み先) の minimumReleaseAge (単位は分) と trustPolicy だけを
+  差し替え、ほかの設定は温存する。キーの引用や文書終端 (`...`) があっても壊さないよう、行ではなく YAML として読み書きする
   (コメントとキーの順序は保たれない)。
   pnpm は ~/.npmrc から registry や認証などの設定しか読まないので、npm の min-release-age とは別に置く。
+  trustPolicy: no-downgrade は、以前の版にあった trusted publishing / provenance が無い版 (乗っ取られた token から公開された版に多い) を拒否する。
 */ -}}
 {{- $config := dict -}}
 {{- $stdin := dig "stdin" "" .chezmoi -}}
@@ -11,4 +12,5 @@
 {{-   $config = . -}}
 {{- end -}}
 {{- $_ := set $config "minimumReleaseAge" (mul .packages.minimumReleaseAgeDays 1440) -}}
+{{- $_ = set $config "trustPolicy" "no-downgrade" -}}
 {{- toYaml $config -}}
