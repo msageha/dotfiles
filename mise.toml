@@ -1,11 +1,12 @@
 # 版は exact version で書く。mise lock が公開日時を判定せずに版を選ばないようにするため (.github/scripts/check_mise_lock.py が検査する)
 [tools]
-# renovate: datasource=github-releases depName=FiloSottile/age extractVersion=^v?(?<version>.+)
+# Renovate の注釈の depName は tool 名にし、取得元は packageName に書く。Renovate は mise.toml を変える更新の depName を mise lock に tool 名として渡すため
+# renovate: datasource=github-releases depName=age packageName=FiloSottile/age extractVersion=^v?(?<version>.+)
 age = "1.4.0"
 bats = "1.14.0"
 chezmoi = "2.74.2"
 dprint = "0.66.2"
-# renovate: datasource=github-releases depName=jdx/fnox extractVersion=^v?(?<version>.+)
+# renovate: datasource=github-releases depName=fnox packageName=jdx/fnox extractVersion=^v?(?<version>.+)
 fnox = "1.51.0"
 # claude-sweep の reusable workflow が使う
 gh = "2.106.1"
