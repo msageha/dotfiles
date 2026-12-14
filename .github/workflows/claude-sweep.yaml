@@ -18,7 +18,7 @@ jobs:
       contents: read # checkout と差分の取得のため
       actions: read # 前回成功した run を gh run list で引くため
       issues: write # 指摘を issue に起票するため
-    uses: dope-corp/.github/.github/workflows/reusable-claude-sweep.yaml@a08b4b3261b8b80b690b7e1645899e4cd40f513d # v2.4.0
+    uses: msageha/.github/.github/workflows/reusable-claude-sweep.yaml@209795cd88267af49607c1672673dfbf34cae1b9 # v1.0.0
     with:
       # renovate: depName=jdx/mise
       mise-version: 2026.12.4

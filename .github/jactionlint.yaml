@@ -18,8 +18,8 @@ rules:
       # docker-image-cd.yaml が arch ごとの digest を merge job に渡す
       - actions/upload-artifact
       - actions/download-artifact
-      # dope-corp/.github の reusable workflow。リポジトリ名だけのパターンでは reusable workflow に一致しない
-      - dope-corp/.github/.github/workflows/*
+      # msageha/.github の reusable workflow。リポジトリ名だけのパターンでは reusable workflow に一致しない
+      - msageha/.github/.github/workflows/*
   # 止まった job が runner の時間を使い続けないよう、今の最長の job (docker-image-cd.yaml の build の 120 分) を上限にする
   timeout-too-long:
     max: 120

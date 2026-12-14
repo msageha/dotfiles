@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "github>dope-corp/.github:renovate-preset#v2.4.0"
+    "github>msageha/.github:renovate-preset#v1.0.0"
   ],
   "gitIgnoredAuthors": [
     "github-actions[bot]@users.noreply.github.com"
