@@ -13,3 +13,6 @@ ue = "ue"
 [default.extend-identifiers]
 # LinkedIn の Windows アプリのパッケージ名そのものの綴り
 LinkedInforWindows = "LinkedInforWindows"
+
+[default]
+locale = "en-us"

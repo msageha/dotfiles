@@ -1,10 +1,13 @@
 {
   "excludes": [
-    "CLAUDE.md",
-    "home/dot_claude/**/*.md",
-    "home/.chezmoitemplates/**",
-    "home/.chezmoiexternal.toml",
-    "**/modify_*"
+    "../**/node_modules",
+    "../**/*-lock.json",
+    "../mise.lock",
+    "../CLAUDE.md",
+    "../home/dot_claude/**/*.md",
+    "../home/.chezmoitemplates/**",
+    "../home/.chezmoiexternal.toml",
+    "../**/modify_*"
   ],
   "plugins": [
     "https://plugins.dprint.dev/json-0.28.3.wasm@0e7f3720a7ed49349697692011eda675af1b66b199b0be83dd422de578c3e629",

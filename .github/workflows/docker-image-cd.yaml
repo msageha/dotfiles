@@ -19,11 +19,15 @@ env:
   IMAGE: msageha/dotfiles
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
+    name: build (${{ matrix.variant.tag }}, ${{ matrix.platform.os }})
     runs-on: ${{ matrix.platform.runner }}
     # Ubuntu の apt ミラーが遅い日は、full 構成の build が apt の取得だけで 1 時間を超えても成功するので、それを打ち切らない長さにする
     timeout-minutes: 120
@@ -78,9 +82,10 @@ jobs:
               runner: ubuntu-26.04-arm
     steps:
       - name: Prepare platform pair
+        env:
+          PLATFORM: ${{ matrix.platform.os }}
         run: |
-          platform="${{ matrix.platform.os }}"
-          echo "PLATFORM_PAIR=${platform//\//-}" >> "$GITHUB_ENV"
+          echo "PLATFORM_PAIR=${PLATFORM//\//-}" >> "${GITHUB_ENV}"
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,10 +93,14 @@ jobs:
       - name: Log in to DockerHub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          # environment に移さない。main への push ごとに走る CD で、required reviewers の承認を待たないため
+          username: ${{ secrets.DOCKERHUB_USERNAME }} # zizmor: ignore[secrets-outside-env]
+          password: ${{ secrets.DOCKERHUB_TOKEN }} # zizmor: ignore[secrets-outside-env]
+      # buildx の binary のキャッシュは使わない (公開する image を build する job が、ほかの run の書いたキャッシュを読まないため)
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cache-binary: false
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -107,7 +116,8 @@ jobs:
           # GitHub API のレート制限を避けるため token を BuildKit secret で渡す (無くてもビルドできる)。
           secrets: |
             github_token=${{ github.token }}
-          cache-from: type=gha,scope=${{ matrix.variant.tag }}-${{ env.PLATFORM_PAIR }}
+          # この scope に書くのは、main への push で走るこの workflow だけ (PR の docker.yaml は読むだけ) なので、PR の内容は入らない
+          cache-from: type=gha,scope=${{ matrix.variant.tag }}-${{ env.PLATFORM_PAIR }} # zizmor: ignore[cache-poisoning]
           cache-to: type=gha,mode=max,scope=${{ matrix.variant.tag }}-${{ env.PLATFORM_PAIR }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
       # fish -c は config.fish を読むので、シェル設定や mise の PATH が壊れたイメージを、merge job が tag を付けて
@@ -121,8 +131,8 @@ jobs:
         env:
           BUILD_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          mkdir -p "${{ runner.temp }}/digests"
-          touch "${{ runner.temp }}/digests/${BUILD_DIGEST#sha256:}"
+          mkdir -p "${RUNNER_TEMP}/digests"
+          touch "${RUNNER_TEMP}/digests/${BUILD_DIGEST#sha256:}"
       - name: Upload digest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -133,6 +143,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   merge:
+    name: merge (${{ matrix.tag }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs:
@@ -158,15 +169,22 @@ jobs:
       - name: Log in to DockerHub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          # environment に移さない。main への push ごとに走る CD で、required reviewers の承認を待たないため
+          username: ${{ secrets.DOCKERHUB_USERNAME }} # zizmor: ignore[secrets-outside-env]
+          password: ${{ secrets.DOCKERHUB_TOKEN }} # zizmor: ignore[secrets-outside-env]
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cache-binary: false
       - name: Create manifest list and push
         working-directory: ${{ runner.temp }}/digests
+        env:
+          TAG: ${{ matrix.tag }}
         run: |
           # shellcheck disable=SC2046
-          docker buildx imagetools create -t "${IMAGE}:${{ matrix.tag }}" \
+          docker buildx imagetools create -t "${IMAGE}:${TAG}" \
             $(printf "${IMAGE}@sha256:%s " *)
       - name: Inspect image
-        run: docker buildx imagetools inspect "${IMAGE}:${{ matrix.tag }}"
+        env:
+          TAG: ${{ matrix.tag }}
+        run: docker buildx imagetools inspect "${IMAGE}:${TAG}"

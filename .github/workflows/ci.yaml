@@ -1,36 +1,92 @@
 name: CI
 
 on:
-  # push トリガーは置かない。main へ入る変更は PR で検証済みで、main 全履歴の secret scan は
-  # gitleaks.yaml の週次 schedule が行う。
+  # main への変更は PR 経由で入れ、その PR で検証するため push トリガーは置かない
   pull_request:
+    # closed は、merge や close の後も走り続ける run を concurrency で cancel するためだけに受け、job はすべて skip する
+    types: [opened, synchronize, reopened, closed]
   # mise-lock.yaml が GITHUB_TOKEN で push・作成した PR では pull_request の run が承認待ちになるため、mise-lock.yaml がそのブランチで承認なしに起動する
   workflow_dispatch:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # merge で閉じた PR の closed では github.ref が base ブランチを指すので、PR の run は PR 番号で組む
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# permissions は zizmor (excessive-permissions) に従い job 単位で付ける。
+# job の name は required status check の名前になる (reusable workflow を呼ぶ job は "<この job の name> / <本体の job の name>")。
+# 変えるときは .github/jactionlint.yaml の required-checks も揃える
 jobs:
   prek:
-    uses: ./.github/workflows/prek.yaml
+    name: prek
+    if: ${{ github.event.action != 'closed' }}
     permissions:
       contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 自動マージする Renovate の PR では mise-lock workflow が公開日時を判定せずに mise.lock を作り直すので、同じ版の配布物が
+      # 変わらないことをこの必須チェックで守る。mise.lock から入れるツールに検査を任せないよう、ツールの導入より前に runner の Python で回す
+      - name: Fetch base branch
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+
+      - name: Check mise.lock
+        run: python3 .github/scripts/check_mise_lock.py
+
+      # GITHUB_TOKEN は、無認証の rate limit を避けるため GitHub API を呼ぶ step にだけ渡す。
+      - name: Install mise
+        uses: $/.github/actions/setup-mise
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Run prek
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: mise run pre-commit
+
+      # hook は commit を GitHub API に依存させないよう offline で動くので、online の検査 (impostor commit 等) はここで行う。
+      # token はこの step にだけ渡す
+      - name: Run zizmor with online audits
+        run: mise exec -- zizmor --persona auditor --strict-collection .
+        env:
+          ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
+
+      # zizmor と同じく online の検査はここで行う。strict: 照会できなかった action を黙って飛ばさない
+      - name: Run jactionlint with online checks
+        run: mise exec -- jactionlint --strict-exit --online=strict
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   gitleaks:
-    uses: ./.github/workflows/gitleaks.yaml
+    name: gitleaks
+    if: ${{ github.event.action != 'closed' }}
     permissions:
       contents: read
+    uses: msageha/.github/.github/workflows/reusable-gitleaks.yaml@209795cd88267af49607c1672673dfbf34cae1b9 # v1.0.0
+    with:
+      # renovate: depName=jdx/mise
+      mise-version: 2026.12.4
 
   chezmoi:
-    uses: ./.github/workflows/chezmoi.yaml
+    name: chezmoi
+    if: ${{ github.event.action != 'closed' }}
+    uses: $/.github/workflows/chezmoi.yaml
     permissions:
       contents: read
 
   docker:
-    uses: ./.github/workflows/docker.yaml
+    name: docker
+    if: ${{ github.event.action != 'closed' }}
+    uses: $/.github/workflows/docker.yaml
     permissions:
       contents: read

@@ -10,11 +10,11 @@ on:
       - mise.toml
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
-  # 更新したブランチで ci.yaml を workflow_dispatch するため
-  actions: write
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,8 +22,13 @@ concurrency:
 
 jobs:
   mise-lock:
+    name: mise-lock
     # fork からの PR は head ref が base リポジトリに無く、GITHUB_TOKEN で push もできないため skip する。
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    permissions:
+      contents: write # mise.lock の更新を push するため
+      pull-requests: write # schedule の実行で mise.lock の更新の PR を作るため
+      actions: write # 更新したブランチで ci.yaml を workflow_dispatch するため
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,7 +41,7 @@ jobs:
 
       # 古い mise.lock のままツールを導入すると checksum 不一致で失敗しうるので、mise 本体だけを入れる。
       - name: Install mise
-        uses: ./.github/actions/setup-mise
+        uses: $/.github/actions/setup-mise
         with:
           install: "false"
 
@@ -56,13 +61,13 @@ jobs:
         id: diff
         run: |
           if git diff --quiet -- mise.lock; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
           else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
           fi
 
       - name: Configure git author
-        if: steps.diff.outputs.changed == 'true'
+        if: ${{ steps.diff.outputs.changed == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -70,17 +75,17 @@ jobs:
       # Renovate がこの commit で PR を編集済みとみなして rebase と自動 merge をやめないよう、
       # commit の author を renovate.json の gitIgnoredAuthors に登録している
       - name: Push mise.lock update to the pull request branch
-        if: steps.diff.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ steps.diff.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           git add mise.lock
           git commit -m "chore: update mise.lock"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$HEAD_REF"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${HEAD_REF}"
 
       - name: Open pull request
-        if: steps.diff.outputs.changed == 'true' && github.event_name != 'pull_request'
+        if: ${{ steps.diff.outputs.changed == 'true' && github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -89,16 +94,16 @@ jobs:
           git commit -m "chore: update mise.lock"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" chore/mise-lock
 
-          if ! gh pr view chore/mise-lock --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh pr create --repo "$GITHUB_REPOSITORY" --title "chore: update mise.lock" --base main --head chore/mise-lock \
+          if ! gh pr view chore/mise-lock --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh pr create --repo "${GITHUB_REPOSITORY}" --title "chore: update mise.lock" --base main --head chore/mise-lock \
               --body "mise lock の自動実行による mise.lock の更新です。差分を確認してください。"
           fi
 
       # GITHUB_TOKEN による push / PR 作成では、pull_request の run が承認待ちになり、ほかの workflow は発火しない (GitHub の再帰防止)。
       # workflow_dispatch はその例外なので、更新したブランチで ci.yaml を承認なしで起動して required check を付ける。
       - name: Dispatch CI workflows for the updated branch
-        if: steps.diff.outputs.changed == 'true'
+        if: ${{ steps.diff.outputs.changed == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || 'chore/mise-lock' }}
-        run: gh workflow run ci.yaml --repo "$GITHUB_REPOSITORY" --ref "$TARGET_REF"
+        run: gh workflow run ci.yaml --repo "${GITHUB_REPOSITORY}" --ref "${TARGET_REF}"

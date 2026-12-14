@@ -8,7 +8,8 @@ function has_admin_privilege() {
     if [ "$(id -u)" -eq 0 ]; then
         return 0
     fi
-    id -Gn | grep -qw admin || sudo -n true 2>/dev/null
+    # pipefail の下では、grep -q が先に終わると前段が SIGPIPE で失敗しうるので、pipe を使わない
+    grep -qw admin <<<"$(id -Gn)" || sudo -n true 2>/dev/null
 }
 
 function computer_name() {
@@ -46,7 +47,7 @@ function user_icon() {
     # dscl -read は属性が無くても exit 0 で "No such key" を返すので、出力で有無を判定する
     local current
     current="$(dscl . -read "/Users/$USER" Picture 2>/dev/null | sed -n 's/^Picture: //p')"
-    if [[ "$current" == "$icon" ]] && ! dscl . -read "/Users/$USER" JPEGPhoto 2>/dev/null | grep -q '^JPEGPhoto:'; then
+    if [[ "$current" == "$icon" ]] && ! grep -q '^JPEGPhoto:' <<<"$(dscl . -read "/Users/$USER" JPEGPhoto 2>/dev/null)"; then
         log_step "ユーザーアイコンは既に '$icon' です。スキップ"
         return 0
     fi
