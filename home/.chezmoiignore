@@ -55,12 +55,18 @@
 .config/gh/hosts.yml
 {{ end }}
 
-# npm / pnpm / pip / uv を Takumi Guard (悪性パッケージを遮断するパッケージレジストリ) に向け、公開直後の版を入れない猶予を設定する。
-# Windows は設定ファイルの配置先が異なるため対象外で、パッケージマネージャーを入れない構成 (skip_cli_tools) にも展開しない。
+# パッケージマネージャーを Takumi Guard (悪性パッケージを遮断するパッケージレジストリ) に向け、公開直後の版を入れない猶予を
+# 設定する。パッケージマネージャーを入れない構成には展開しない。
+# npm と cargo は設定の場所が OS によらず同じなので、Windows でも展開する
+# (unix は skip_cli_tools、Windows は Node.js を入れるかを決める skip_windows_extras。片方しか定義されないため or で拾う)。
+{{ if or (dig "skip_cli_tools" false .) (dig "skip_windows_extras" false .) }}
+.npmrc
+.cargo
+{{ end }}
+# pip / pnpm / uv は設定の場所が Windows では異なり、Windows に入れないので対象外にする。
 # Go の Takumi Guard の token を置く .netrc は、token が無ければ触らない。
 # ~/Library/Preferences は pnpm の設定だけが使うので、展開しないときは権限も管理しないよう親ごと外す
 {{ if or (eq .chezmoi.os "windows") (dig "skip_cli_tools" false .) }}
-.npmrc
 .netrc
 .config/pip
 .config/pnpm

@@ -65,7 +65,8 @@
         "/private/tmp"
       ],
 {{- /* permissions.deny の Read は sandbox の read の deny にも入る。入ったままだと、sandbox の中の chezmoi は設定を開けずに失敗し、
-       uv / pip は開けない設定を黙って飛ばして既定の index を使い、claude は自分の設定を読めない。
+       uv / pip は開けない設定を黙って飛ばして既定の index を使い、cargo は Takumi Guard の token を読めず crate の解決に失敗し、
+       claude は自分の設定を読めない。
        各ツールが自分の設定として読むファイルは、permission の判定 (file tool と、Claude Code が解析できる Bash のファイル操作) からは隠したまま、同じパスを sandbox の中のコマンドに開け直す。
        同じパスの allowRead が deny に勝つことは公式 docs に記載が無く、Claude Code 2.1.325 (macOS) の実装で確かめた挙動に依る。
        sandbox の中で chezmoi が設定を開けなくなったら (uv / pip は失敗せず既定の index に落ちる)、この対を見直す。
@@ -76,6 +77,7 @@
       "allowRead": [
         "~/.config/pip/pip.conf",
         "~/.config/uv/uv.toml",
+        "~/.cargo/credentials.toml",
         "~/.config/chezmoi/chezmoi.toml",
         "~/.claude/settings.json",
         "~/.claude.json",
@@ -362,6 +364,7 @@
       "Read(~/.azure/**)",
       "Read(~/.netrc)",
       "Read(~/.npmrc)",
+      "Read(~/.cargo/credentials.toml)",
       "Read(~/.config/pip/pip.conf)",
       "Read(~/.config/uv/uv.toml)",
       "Read(~/.config/chezmoi/chezmoi.toml)",
