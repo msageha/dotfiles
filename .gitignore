@@ -24,6 +24,9 @@
 !docs/agent-instructions.md
 !docs/agent-shell.md
 
+!evals
+!evals/**
+
 !.chezmoiroot
 !home
 !home/**
