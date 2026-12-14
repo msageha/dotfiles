@@ -1,17 +1,15 @@
 *
 
-# chezmoi ソースルート指定ファイル
 !.chezmoiroot
-
-# chezmoi dotfiles ソース (home/ 以下すべて)
 !home
 !home/**
 
-# インストールスクリプト (chezmoi テンプレートが include で参照)
+# chezmoi テンプレートが include で参照する
 !install
 !install/**
+# Antigravity の rule の予算の検査 (.chezmoitemplates/gemini/agents-md-part) が include で読む
+!AGENTS.md
 
-# 共通設定ファイル
 !settings
 !settings/common
 !settings/common/**

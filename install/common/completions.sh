@@ -2,10 +2,8 @@
 set -euo pipefail
 declare -F log_step >/dev/null 2>&1 || source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 
-# 補完を生成するツール。導入されているものだけを対象にする
 completion_tools=(mise fnox uv docker chezmoi gh ruff kubectl ngrok bat fd rg procs op stern yq pnpm)
 
-# $1 = tool, $2 = fish | zsh | bash。補完スクリプトを stdout へ出力する
 function print_completion() {
     local tool="$1" shell="$2"
     case "$tool" in
@@ -16,7 +14,7 @@ function print_completion() {
                 mise completion "$shell"
             fi
             ;;
-        # Docker Compose v2 は Docker CLI プラグインのため docker completion で両方カバーされる
+        # Docker Compose v2 は Docker CLI のプラグインなので、docker の補完に含まれる
         fnox | docker | chezmoi | kubectl | op | pnpm) "$tool" completion "$shell" ;;
         uv | ruff) "$tool" generate-shell-completion "$shell" ;;
         gh) gh completion -s "$shell" ;;
@@ -34,8 +32,8 @@ function print_completion() {
     esac
 }
 
-# 生成途中の失敗で壊れたファイルや空ファイルを残さないよう、一時ファイルへ書いてから置き換える。
-# mv は既存の symlink (kubectl.fish が symlink だった環境がある) もリンク先へ書き込まず実体ファイルで置き換える
+# 生成に失敗したとき壊れたファイルや空ファイルを残さないよう、一時ファイルへ書いてから mv で置き換える
+# (mv は既存の symlink のリンク先へは書き込まず、symlink 自体を置き換える)
 function write_completion() {
     local tool="$1" shell="$2" out="$3"
     if print_completion "$tool" "$shell" > "$out.tmp" && [ -s "$out.tmp" ]; then
@@ -46,7 +44,17 @@ function write_completion() {
     fi
 }
 
-# $1 = fish | zsh | bash, $2 = 出力ディレクトリ。ツールごとに並列生成し、失敗は最後にまとめて報告する
+# mise の shim は、config から外したツールでも版が入っている間は PATH に残る。shim は PATH のほかの場所の実体へ
+# 実行を回すが、mise で有効でなく実体もほかに無いと "No version is set for shim" で失敗するので、使えないツールとして扱う
+function has_tool() {
+    local path
+    path="$(command -v "$1")" || return 1
+    # grep -q は一致した時点で抜けるので、書き込み中の type が SIGPIPE で落ち、pipefail で偽になりうる
+    case "$path" in
+        */mise/shims/*) mise which "$1" &>/dev/null || type -aP "$1" | grep -v '/mise/shims/' >/dev/null ;;
+    esac
+}
+
 function generate_completions() {
     local shell="$1" comp_dir="$2"
     log_step "Setting up ${shell} completions in parallel..."
@@ -54,7 +62,7 @@ function generate_completions() {
 
     local pids=() names=() tool out
     for tool in "${completion_tools[@]}"; do
-        command -v "$tool" &>/dev/null || continue
+        has_tool "$tool" || continue
         [[ "$tool" == ngrok && "$shell" == fish ]] && continue
         case "$shell" in
             fish) out="$comp_dir/$tool.fish" ;;
@@ -77,18 +85,36 @@ function generate_completions() {
     log_step "All ${shell} completions set up successfully."
 }
 
+# 補完の生成先から外れた ~/.config の補完を知らせる。利用者が置いたものかもしれないので消さない。
+# fish は ~/.config/fish/completions の補完を生成した同名の補完より優先して読み、zsh は ~/.config/zsh/completions を fpath に入れない
+function warn_completions_in_config() {
+    local tool comp
+    for tool in "${completion_tools[@]}"; do
+        if [ -e "$HOME/.config/fish/completions/$tool.fish" ] && [ -e "$HOME/.local/share/fish/vendor_completions.d/$tool.fish" ]; then
+            log_warn "${HOME}/.config/fish/completions/${tool}.fish が生成した補完より優先されます。不要なら削除してください。"
+        fi
+    done
+    for comp in "$HOME/.config/zsh/completions"/*; do
+        [ -e "$comp" ] || continue
+        log_warn "${comp} は zsh の fpath に入らないので読まれません。要るなら ${HOME}/.local/share/zsh/site-functions へ移してください。"
+    done
+}
+
 function main() {
+    # 補完は生成物なので、手で書く設定を置く ~/.config ではなく XDG の data 側 (~/.local/share) に書く。
+    # fish は vendor_completions.d を補完の検索先に含める
     if command -v fish &>/dev/null; then
-        generate_completions fish "$HOME/.config/fish/completions"
+        generate_completions fish "$HOME/.local/share/fish/vendor_completions.d"
     fi
-    # zsh は fpath 上で autoload される _<cmd> 形式 (dot_zprofile が fpath に追加済み)
+    # zsh は fpath 上の _<cmd> を autoload する (このディレクトリは dot_zprofile が fpath に足す)
     if command -v zsh &>/dev/null; then
-        generate_completions zsh "$HOME/.config/zsh/completions"
+        generate_completions zsh "$HOME/.local/share/zsh/site-functions"
     fi
     # bash は dot_bash_profile が起動時にこのディレクトリ配下を source する
     if command -v bash &>/dev/null; then
         generate_completions bash "$HOME/.local/share/bash-completion/completions"
     fi
+    warn_completions_in_config
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

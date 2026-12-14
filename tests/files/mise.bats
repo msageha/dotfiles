@@ -12,14 +12,15 @@
     local tools=()
     while IFS= read -r tool; do
         tools+=("$tool")
-    # クォート付きキー ("ubi:owner/repo" 等の backend 指定) も拾う
+    # クォート付きキー ("github:owner/repo" 等の backend 指定) も拾う
     done < <(sed -n '/^\[tools\]/,/^\[/p' "$config" | sed -n 's|^"\{0,1\}\([A-Za-z0-9_.:/-]\{1,\}\)"\{0,1\} *=.*|\1|p')
     [ "${#tools[@]}" -gt 0 ]
 
     # CI は bats に隔離用 MISE_CONFIG_DIR (repo の mise.toml のみ) を渡すため、期待値と同じ
-    # user config が効く状態 ($HOME で、隔離を外して) で一覧を取る
+    # user config が効く状態 ($HOME で、隔離を外して) で一覧を取る。--current だけでは未導入のツールも (missing) 付きで出るので、
+    # --installed で導入済みのものに絞る
     local installed
-    installed="$(cd "$HOME" && env -u MISE_CONFIG_DIR mise list --current 2>/dev/null)"
+    installed="$(cd "$HOME" && env -u MISE_CONFIG_DIR mise list --current --installed 2>/dev/null)"
     for tool in "${tools[@]}"; do
         echo "Checking ${tool}"
         echo "${installed}" | grep -q "^${tool} "

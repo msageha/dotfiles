@@ -1,17 +1,15 @@
 # shellcheck shell=bash
-# bash (~/.bash_profile) と zsh (~/.zprofile) が共有するツールのシェル統合 (prompt / hook / completion)。
+# bash (~/.bash_profile) と zsh ($ZDOTDIR/.zprofile) が共有するツールのシェル統合 (prompt / hook / completion)。
 # env.sh の後に source する。human の zsh は compinit (と aws_completer 用の bashcompinit) を済ませておく。
 # _dotfiles_human_shell と _dotfiles_shell は env.sh が設定する。_fnox_hook でも参照するため unset しない
 # shellcheck disable=SC2154
 
-# mise 経由でのみ導入されるツールは mise activate の PATH 反映がプロンプト時のため、
-# fresh シェルでは command -v が失敗しうる。mise which でフォールバックして実体パスを返す
+# mise activate より前 (starship 等の初期化) では mise だけで入れたツールが PATH に無いため、mise which で実体パスを返す
 _tool_path() {
     command -v "$1" 2>/dev/null && return 0
     command -v mise &>/dev/null && mise which "$1" 2>/dev/null
 }
 
-# --- OrbStack ---
 if $_dotfiles_human_shell && [ -d "$HOME/.orbstack/shell" ]; then
     # shellcheck source=/dev/null
     source "$HOME/.orbstack/shell/init.$_dotfiles_shell"
@@ -20,28 +18,23 @@ elif [ -d "$HOME/.orbstack/bin" ]; then
 fi
 
 if $_dotfiles_human_shell; then
-    # --- Starship ---
     if _bin="$(_tool_path starship)"; then
         eval "$("$_bin" init "$_dotfiles_shell")"
     fi
 
-    # --- fzf (CTRL-R / CTRL-T / ALT-C) ---
     if _bin="$(_tool_path fzf)"; then
         eval "$("$_bin" "--$_dotfiles_shell")"
     fi
 
-    # --- zoxide ---
     if _bin="$(_tool_path zoxide)"; then
         eval "$("$_bin" init "$_dotfiles_shell")"
     fi
 
-    # --- direnv ---
     if _bin="$(_tool_path direnv)"; then
         eval "$("$_bin" hook "$_dotfiles_shell")"
     fi
 fi
 
-# --- mise ---
 if command -v mise &>/dev/null; then
     if $_dotfiles_human_shell; then
         eval "$(mise activate "$_dotfiles_shell")"
@@ -50,10 +43,8 @@ if command -v mise &>/dev/null; then
     fi
 fi
 
-# --- 1Password CLI のデフォルトアカウント ---
 export OP_ACCOUNT=my.1password.com
 
-# --- fnox ---
 if $_dotfiles_human_shell && command -v fnox &>/dev/null; then
     eval "$(fnox activate "$_dotfiles_shell")"
     _fnox_find_1password_config() {
@@ -104,7 +95,6 @@ if $_dotfiles_human_shell && command -v fnox &>/dev/null; then
     }
 fi
 
-# --- AWS CLI / aws-sso-cli の補完 ---
 # aws_completer は bash 形式の complete -C を前提とする (zsh は bashcompinit 経由)。
 # aws-sso の補完は aws-sso-profile 等のヘルパー関数も含むため、completions.sh が生成する
 # ファイル名一致の autoload には乗せず、この場で直接 source する
@@ -117,19 +107,41 @@ if $_dotfiles_human_shell; then
     fi
 fi
 
-# --- Claude Code の GitHub トークン ---
-# GitHub MCP server (Claude Code の github plugin) が参照する GITHUB_PERSONAL_ACCESS_TOKEN を、
-# gh の OAuth トークンから claude 起動時に注入する (PAT をファイルに置かず、gh auth token の ~170ms を
-# シェル起動毎に払わない。fish の functions/claude.fish と同じ方式)。gh 未導入・未ログイン時は設定しない
+# Claude Code の github plugin (GitHub MCP server) が読む GITHUB_PERSONAL_ACCESS_TOKEN を gh のトークンから入れる。
+# gh のアカウントの切り替えに追従するよう、ファイルにもこのシェルにも残さず、起動のたびに claude のプロセスにだけ渡す
+# (gh auth token はシェル起動を遅くしないよう、シェルの初期化ではなくここで呼ぶ。fish は functions/claude.fish)
 claude() {
     if [ -z "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ] && command -v gh &>/dev/null; then
         local gh_token
         gh_token="$(gh auth token 2>/dev/null)"
         if [ -n "$gh_token" ]; then
-            export GITHUB_PERSONAL_ACCESS_TOKEN="$gh_token"
+            GITHUB_PERSONAL_ACCESS_TOKEN="$gh_token" command claude "$@"
+            return
         fi
     fi
     command claude "$@"
+}
+
+# 個人アカウントで Claude Code / Codex を使う。ログインは CLAUDE_CONFIG_DIR / CODEX_HOME ごとに保存されるので、
+# claude / codex と再ログインなしで使い分けられる。指示文・skill 等は ~/.claude / ~/.codex への symlink で共有する。
+# 両方の変数を渡すのは、session の中から呼ぶもう一方の CLI (claude から codex 等) も個人アカウントで動かすため
+# (fish は functions/claude-private.fish・codex-private.fish)
+claude-private() {
+    CLAUDE_CONFIG_DIR="$HOME/.claude-private" CODEX_HOME="$HOME/.codex-private" claude "$@"
+}
+
+codex-private() {
+    CLAUDE_CONFIG_DIR="$HOME/.claude-private" CODEX_HOME="$HOME/.codex-private" codex "$@"
+}
+
+# Claude Code を Sakana の fugu で使う。Claude Code は 1 つのプロセスで 1 つの鍵しか使わないので、
+# PAYG の鍵を使う fugu-cyber は別のコマンドにする (fish は functions/claude-fugu.fish・claude-fugu-cyber.fish)
+claude-fugu() {
+    claude --settings "$HOME/.claude/settings.fugu.json" "$@"
+}
+
+claude-fugu-cyber() {
+    claude --settings "$HOME/.claude/settings.fugu-cyber.json" "$@"
 }
 
 unset _bin

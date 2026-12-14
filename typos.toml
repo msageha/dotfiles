@@ -1,0 +1,18 @@
+[files]
+# age の暗号文 (base64) は誤検出しかしない
+extend-exclude = ["*.age"]
+
+[default.extend-words]
+# "PNGs" の PN を ON の typo と誤検出する
+PN = "PN"
+# BetterTouchTool の設定キーそのものの綴り
+Fom = "Fom"
+# EZA_COLORS のキー (その他の種類のファイルの user execute)
+ue = "ue"
+
+[default.extend-identifiers]
+# LinkedIn の Windows アプリのパッケージ名そのものの綴り
+LinkedInforWindows = "LinkedInforWindows"
+
+[default]
+locale = "en-us"

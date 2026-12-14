@@ -1,3 +1,6 @@
 [[index]]
 url = "https://{{ with dig "apiKeys" "takumiGuard" "" . }}token:{{ . }}@{{ end }}pypi.flatt.tech/simple/"
 default = true
+# 最上位の exclude-newer は、upload-time を返さない index (private registry 等) の package をすべて除外し、
+# 設定を持たないプロジェクトの uv.lock を作り直す。index 単位なら uv.lock に記録されず、この index の package にだけ効く
+exclude-newer = "{{ .packages.minimumReleaseAgeDays }} days"

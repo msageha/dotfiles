@@ -1,40 +1,14 @@
 #!/usr/bin/env pwsh
-# Windows 向けセットアップ: Starship + SauceCodePro Nerd Font + PowerShell プロファイル。
-# 通常は chezmoi apply (home/.chezmoiscripts/run_once_before_02_windows.ps1.tmpl) から
-# 自動実行される。Windows PowerShell 5.1 互換の構文のみを使うこと (pwsh は前提にしない)。
-# 手動実行する場合は pwsh を使う:
-#   pwsh -File install/windows/setup_powershell.ps1
-# (このファイルは BOM 無し UTF-8 のため、Windows PowerShell 5.1 で直接実行すると
-#  日本語コメントが ANSI として解釈され構文が壊れる。chezmoi 経由の実行では
-#  .chezmoiscripts テンプレートが先頭に BOM を付与するため 5.1 でも問題ない)
+# Starship と SauceCodePro Nerd Font の導入、PowerShell プロファイルと Windows Terminal の設定 (starship.toml は chezmoi が配る)。
+# このファイルは BOM 無しの UTF-8 で、5.1 は日本語を ANSI として読み構文が壊れるため、単体で実行するときは pwsh を使い、
+# chezmoi のテンプレートが渡す NERD_FONTS_VERSION も設定する
+# (`$env:NERD_FONTS_VERSION = '<.chezmoidata.toml の fonts.nerdFonts>'; pwsh -File install/windows/setup_powershell.ps1`)。chezmoi 経由ではテンプレートが BOM を付ける。
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if (-not (Get-Variable DotfilesLibLoaded -Scope Script -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'lib.ps1') }
 
-# winget/Store でインストールしたコマンドを現在のセッションの PATH に反映する。
-# 置換ではなく追記マージにする (置換するとプロセス固有の PATH 追加分、
-# 例えば CI が GITHUB_PATH で注入したパスが落ちる)。
-function Update-SessionPath {
-    $machine = [System.Environment]::GetEnvironmentVariable('Path', 'Machine')
-    $user    = [System.Environment]::GetEnvironmentVariable('Path', 'User')
-    $current = @($env:Path -split ';' | Where-Object { $_ })
-    $added   = @((($machine, $user) -join ';') -split ';' | Where-Object { $_ -and ($current -notcontains $_) })
-    $env:Path = ($current + $added) -join ';'
-}
-
-# home/.chezmoitemplates/external-fonts.toml の nerd-fonts external と同一バージョン (renovate が両方を更新する)
-$NerdFontsVersion = 'v3.5.1'
 $WindowsTerminalFont = 'SauceCodePro NF'
 $WindowsTerminalColorScheme = 'Dracula'
-
-# chezmoi 経由の実行では一時ファイルにコピーされ $PSScriptRoot がリポジトリ外を指すため、
-# chezmoi がスクリプト実行時に渡す CHEZMOI_SOURCE_DIR (= <repo>/home) を優先して使う。
-$RepoRoot = if ($env:CHEZMOI_SOURCE_DIR) {
-    (Resolve-Path (Join-Path $env:CHEZMOI_SOURCE_DIR '..')).Path
-} else {
-    (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-}
-$StarshipSource = Join-Path $RepoRoot 'home\dot_config\starship.toml'
 
 function Install-Starship {
     if (Get-Command starship -ErrorAction SilentlyContinue) {
@@ -49,7 +23,7 @@ function Install-Starship {
     winget install --id Starship.Starship --exact --source winget `
         --accept-package-agreements --accept-source-agreements
     if ($LASTEXITCODE -ne 0) {
-        Write-Warn "Starship のインストールが終了コード $LASTEXITCODE で失敗しました。プロファイルの starship 初期化は次回のセットアップで有効になります。"
+        Write-Warn "Starship のインストールが終了コード $LASTEXITCODE で失敗しました。winget install --id Starship.Starship で入れると、プロファイルの starship 初期化が有効になります。"
         return
     }
     Update-SessionPath
@@ -61,11 +35,15 @@ function Install-NerdFont {
         Write-Step 'SauceCodePro Nerd Font already installed.'
         return
     }
+    # NERD_FONTS_VERSION は run_once_before テンプレートが .chezmoidata.toml の fonts.nerdFonts から渡す
+    if (-not $env:NERD_FONTS_VERSION) {
+        throw 'NERD_FONTS_VERSION is not set; it must be set by the caller.'
+    }
     Write-Step 'Installing SauceCodePro Nerd Font (per-user)...'
 
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("scp-nerd-" + [System.Guid]::NewGuid().ToString('N'))
     $zip = "$tmp.zip"
-    $url = "https://github.com/ryanoasis/nerd-fonts/releases/download/$NerdFontsVersion/SourceCodePro.zip"
+    $url = "https://github.com/ryanoasis/nerd-fonts/releases/download/$env:NERD_FONTS_VERSION/SourceCodePro.zip"
     try {
         Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
         Expand-Archive -Path $zip -DestinationPath $tmp -Force
@@ -83,19 +61,6 @@ function Install-NerdFont {
     }
 }
 
-function Install-StarshipConfig {
-    if (-not (Test-Path $StarshipSource)) {
-        Write-Warn "starship.toml が見つかりません: $StarshipSource"
-        return
-    }
-    $destDir = Join-Path $env:USERPROFILE '.config'
-    $dest    = Join-Path $destDir 'starship.toml'
-    New-Item -ItemType Directory -Force -Path $destDir | Out-Null
-    # Nerd Font グリフを壊さないよう、変換せずバイト忠実にコピーする
-    Copy-Item -Path $StarshipSource -Destination $dest -Force
-    Write-Step "Installed starship.toml -> $dest"
-}
-
 # PowerShell プロファイルへ書き込む管理ブロック (キーがマーカー名になる)
 $ProfileBlocks = [ordered]@{
     # UTF-8 出力は共通にし、prompt と PSReadLine は人間の対話 shell に限定する。
@@ -107,7 +72,7 @@ $ProfileBlocks = [ordered]@{
         '    "agent" { $true }'
         '    "human" { $false }'
         '    default {'
-        '        @("AI_AGENT", "CLAUDECODE", "CODEX_CI", "CODEX_SANDBOX", "GEMINI_CLI", "CURSOR_AGENT", "ANTIGRAVITY_AGENT" |'
+        '        @("AI_AGENT", "CLAUDECODE", "CODEX_CI", "CODEX_SANDBOX", "CURSOR_AGENT", "ANTIGRAVITY_AGENT" |'
         '            Where-Object { [Environment]::GetEnvironmentVariable($_) }).Count -gt 0 -or $env:GROK_AGENT -eq "1"'
         '    }'
         '}'
@@ -117,9 +82,9 @@ $ProfileBlocks = [ordered]@{
         '    -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected -and'
         '    -not ($dotfilesShellArgs -match "^-NonI") -and'
         '    (-not $dotfilesBatch -or $dotfilesShellArgs -match "^-NoE")'
-        # .chezmoidata.toml の agent_env の Windows 版。PATH に false / cat が無いため editor と pager を PowerShell で代替し、
-        # Windows PowerShell 5.1 は空の環境変数を保持できないため pager は byte stream の透過にする。
-        # Git for Windows は起動時に同梱の usr\bin を PATH に足し、git / gh は pager の cat を「pager なし」として扱うため GIT_* と GH_PAGER は共通値
+        # .chezmoidata.toml の agent_env の Windows 版。PATH に false / cat が無いため editor と pager は PowerShell で代替し、
+        # 5.1 は空の環境変数を保持できないため pager は入力をそのまま出力するコマンドにする。
+        # GIT_* と GH_PAGER は POSIX と同じ値でよい (Git for Windows は同梱の usr\bin を PATH に足し、git / gh は pager の cat を「pager なし」として扱う)
         '$dotfilesNoEditor = "powershell.exe -NoProfile -NonInteractive -Command exit 1"'
         '$dotfilesPassthroughPager = ''powershell.exe -NoProfile -NonInteractive -Command "[Console]::OpenStandardInput().CopyTo([Console]::OpenStandardOutput())"'''
         '$dotfilesAgentEnv = [ordered]@{'
@@ -146,9 +111,35 @@ $ProfileBlocks = [ordered]@{
         '    Invoke-Expression (&starship init powershell)'
         '}'
     )
-    # PSReadLine トークン色の Dracula テーマ (https://github.com/dracula/powershell の
-    # theme/dracula-prompt-configuration.ps1 から PSReadLine 部分のみ取り込む。
-    # posh-git ベースのプロンプト設定部分はプロンプトを starship が描画するため対象外)
+    # Claude Code の github plugin (GitHub MCP server) が読む GITHUB_PERSONAL_ACCESS_TOKEN を gh のトークンから入れる
+    # (~/.config/shell/integrations.sh の claude と同じ)。gh のアカウントの切り替えに追従するよう、起動のたびに取得し、終わったら消す
+    claude = @(
+        'function claude {'
+        '    $claudeApp = Get-Command claude -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1'
+        '    if (-not $claudeApp) { throw "claude: command not found" }'
+        '    $addedToken = $false'
+        '    if (-not $env:GITHUB_PERSONAL_ACCESS_TOKEN -and (Get-Command gh -ErrorAction SilentlyContinue)) {'
+        '        try { $ghToken = gh auth token 2>$null; $ghOk = $LASTEXITCODE -eq 0 } catch { $ghOk = $false }'
+        '        if ($ghOk -and $ghToken) { $env:GITHUB_PERSONAL_ACCESS_TOKEN = $ghToken; $addedToken = $true }'
+        '    }'
+        '    try {'
+        '        if ($MyInvocation.ExpectingInput) { $input | & $claudeApp.Source @args } else { & $claudeApp.Source @args }'
+        '    } finally {'
+        '        if ($addedToken) { Remove-Item Env:GITHUB_PERSONAL_ACCESS_TOKEN -ErrorAction SilentlyContinue }'
+        '    }'
+        '}'
+    )
+    # Claude Code を Sakana の fugu で使う (~/.config/shell/integrations.sh の claude-fugu・claude-fugu-cyber と同じ)
+    'claude-fugu' = @(
+        'function claude-fugu {'
+        '    if ($MyInvocation.ExpectingInput) { $input | claude --settings "$HOME\.claude\settings.fugu.json" @args } else { claude --settings "$HOME\.claude\settings.fugu.json" @args }'
+        '}'
+        'function claude-fugu-cyber {'
+        '    if ($MyInvocation.ExpectingInput) { $input | claude --settings "$HOME\.claude\settings.fugu-cyber.json" @args } else { claude --settings "$HOME\.claude\settings.fugu-cyber.json" @args }'
+        '}'
+    )
+    # PSReadLine の Dracula 配色 (https://github.com/dracula/powershell の theme/dracula-prompt-configuration.ps1 の
+    # PSReadLine 部分。プロンプトは starship が描くため posh-git の部分は取り込まない)
     dracula = @(
         'if ($dotfilesHumanInteractive -and (Get-Command Set-PSReadLineOption -ErrorAction SilentlyContinue)) {'
         '    Set-PSReadLineOption -Colors @{'
@@ -166,7 +157,6 @@ $ProfileBlocks = [ordered]@{
 }
 
 function Set-ProfileManagedBlock([string]$ProfilePath, [string]$Name, [string[]]$Lines) {
-    # マーカーで囲んだ管理ブロックをプロファイルへ冪等に書き込む
     $begin = "# >>> chezmoi $Name (managed) >>>"
     $end   = "# <<< chezmoi $Name (managed) <<<"
     $block = (@($begin) + $Lines + @($end)) -join "`n"
@@ -174,28 +164,38 @@ function Set-ProfileManagedBlock([string]$ProfilePath, [string]$Name, [string[]]
     if (-not (Test-Path $ProfilePath)) {
         New-Item -ItemType File -Path $ProfilePath -Force | Out-Null
     }
-    $current = Get-Content -Path $ProfilePath -Raw -ErrorAction SilentlyContinue
-    if ($null -eq $current) { $current = '' }
+    # 利用者が書いた非 ASCII の文字を壊さないよう、既存のファイルの文字コードで読み、同じ文字コードで書き戻す。
+    # 5.1 の Get-Content は BOM の無い UTF-8 を ANSI として読むので使わない。BOM があればそれに従い、無ければ UTF-8 として
+    # 読めるかで UTF-8 と ANSI (5.1 の Set-Content / Add-Content の既定) を見分ける。ANSI は、表示言語ではなく system locale の
+    # code page (5.1 の Encoding.Default と同じ。pwsh の Encoding.Default は UTF-8) をレジストリから引く
+    $reader = [System.IO.StreamReader]::new($ProfilePath, [System.Text.UTF8Encoding]::new($false, $true), $true)
+    try {
+        $current = $reader.ReadToEnd()
+        $encoding = $reader.CurrentEncoding
+    }
+    catch [System.Text.DecoderFallbackException] {
+        $encoding = [System.Text.Encoding]::GetEncoding([int](Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage' 'ACP'))
+        $current = [System.IO.File]::ReadAllText($ProfilePath, $encoding)
+    }
+    finally {
+        $reader.Dispose()
+    }
 
     $pattern = [regex]::Escape($begin) + '[\s\S]*?' + [regex]::Escape($end)
     if ($current -match $pattern) {
-        # .NET regex の置換文字列で特別扱いされるのは $ のみ。$$ へエスケープして literal 置換にする
-        # (\ は置換文字列では特別な意味を持たない)
+        # .NET regex の置換文字列で特別な意味を持つのは $ だけなので、$$ へエスケープして literal に置換する
         $updated = [regex]::Replace($current, $pattern, $block.Replace('$', '$$'))
     }
     else {
         $sep = if ($current.TrimEnd().Length -gt 0) { "`n`n" } else { '' }
         $updated = $current.TrimEnd() + $sep + $block + "`n"
     }
-    # -Encoding utf8 は Windows PowerShell 5.1 だと BOM 付きで書き出されるため、
-    # pwsh/5.1 のどちらでも BOM 無し UTF-8 になるよう .NET API で明示的に書く。
-    [System.IO.File]::WriteAllText($ProfilePath, $updated, [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText($ProfilePath, $updated, $encoding)
     Write-Step "Configured PowerShell profile -> $ProfilePath"
 }
 
 function Set-PowerShellProfile {
-    # $PROFILE は実行ホスト依存 (5.1 と pwsh でパスが異なる) のため、ユーザーが
-    # どちらのシェルを使っても設定が有効になるよう両方のプロファイルに書く。
+    # $PROFILE は 5.1 と pwsh でパスが異なるため、どちらを使っても効くよう両方に書く。
     $documents = [Environment]::GetFolderPath('MyDocuments')
     $profilePaths = @(
         (Join-Path $documents 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1') # Windows PowerShell 5.1
@@ -209,11 +209,8 @@ function Set-PowerShellProfile {
 }
 
 function Set-WindowsTerminalDraculaFragment {
-    # Dracula カラースキームを Windows Terminal の JSON Fragment として配置する
-    # (https://github.com/dracula/windows-terminal の dracula.json の静的コピー。
-    # 公式の Add-TerminalProfileDracula.ps1 は実行時ダウンロード方式のため使わない)。
-    # fragment がサポートするのは schemes の追加と GUID 指定のプロファイル更新のみで、
-    # profiles.defaults は対象外のため、既定スキームの適用は Set-WindowsTerminalDefaults が行う
+    # https://github.com/dracula/windows-terminal の dracula.json の写し (公式スクリプトは実行時にダウンロードするため使わない)。
+    # fragment からは profiles.defaults を変えられないため、既定の配色は Set-WindowsTerminalDefaults が設定する
     $fragmentPath = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\chezmoi\dracula.json'
     $fragmentJson = @'
 {
@@ -245,7 +242,6 @@ function Set-WindowsTerminalDraculaFragment {
 }
 '@
     New-Item -ItemType Directory -Force -Path (Split-Path $fragmentPath) | Out-Null
-    # Windows Terminal は BOM 無し UTF-8 の fragment を要求する
     [System.IO.File]::WriteAllText($fragmentPath, $fragmentJson, [System.Text.UTF8Encoding]::new($false))
     Write-Step "Installed Windows Terminal Dracula fragment -> $fragmentPath"
 }
@@ -261,13 +257,14 @@ function Set-WindowsTerminalDefaults {
         return
     }
     try {
-        $raw   = Get-Content -Path $path -Raw
-        # JSONC の行コメントと trailing comma を除去してから解析する
+        # 5.1 の Get-Content は BOM の無い UTF-8 を ANSI として読み、書き戻すと非 ASCII の文字が化けるので、UTF-8 で読む
+        $raw   = [System.IO.File]::ReadAllText($path)
+        # 5.1 の ConvertFrom-Json は JSONC の行コメントと末尾カンマを読めないため、除いてから解析する
         $clean = ($raw -split "`n" | Where-Object { $_ -notmatch '^\s*//' }) -join "`n"
         $clean = $clean -replace ',(\s*[}\]])', '$1'
         $cfg   = $clean | ConvertFrom-Json
 
-        # 設定済みなら書き換えない (再書き込みは下記のとおりコメントを失うため)
+        # 書き換えると JSONC のコメントが失われるため、設定済みなら書き換えない
         $face = $null
         $scheme = $null
         if ($cfg.profiles.PSObject.Properties['defaults']) {
@@ -295,8 +292,6 @@ function Set-WindowsTerminalDefaults {
         # colorScheme 本体 (Dracula) は Set-WindowsTerminalDraculaFragment が fragment として供給する
         $cfg.profiles.defaults | Add-Member -NotePropertyName colorScheme -NotePropertyValue $WindowsTerminalColorScheme -Force
 
-        # -Encoding utf8 は Windows PowerShell 5.1 だと BOM 付きで書き出され、
-        # BOM 付き JSON を読めないパーサーがあるため .NET API で BOM 無し UTF-8 にする。
         $json = $cfg | ConvertTo-Json -Depth 32
         [System.IO.File]::WriteAllText($path, $json, [System.Text.UTF8Encoding]::new($false))
         Write-Step "Set Windows Terminal defaults -> font: $WindowsTerminalFont, colorScheme: $WindowsTerminalColorScheme"
@@ -311,7 +306,6 @@ function Set-WindowsTerminalDefaults {
 function Main {
     Install-Starship
     Install-NerdFont
-    Install-StarshipConfig
     Set-PowerShellProfile
     Set-WindowsTerminalDraculaFragment
     Set-WindowsTerminalDefaults

@@ -15,7 +15,7 @@
   "fallbackModel": [],
   "switchModelsOnFlag": false,
   "skipDangerousModePermissionPrompt": true,
-  "model": "fable",
+  "model": "claude-opus-5-5",
   "includeGitInstructions": false,
   "language": "japanese",
 {{- /* この repo の home/dot_claude/CLAUDE.md (~/.claude/CLAUDE.md の source) は、repo での作業中に nested の CLAUDE.md として読み込まれ、
@@ -27,12 +27,6 @@
     "DISABLE_AUTOUPDATER": "1",
     "DISABLE_AUTO_COMPACT": "1",
     "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
-{{- /* 空文字の ANTHROPIC_API_KEY は「キー設定済み」と解釈され authMethod: none で認証が落ちるため、
-       鍵未配置の環境ではキー自体を出力しない (出力すると /login の OAuth にフォールバックできない)。
-       SONATYPE_GUIDE_TOKEN も同様に未注入なら出力しない */}}
-{{- if dig "apiKeys" "anthropic" "" . }}
-    "ANTHROPIC_API_KEY": "{{ dig "apiKeys" "anthropic" "" . }}",
-{{- end }}
 {{- if dig "apiKeys" "sonatypeGuide" "" . }}
     "SONATYPE_GUIDE_TOKEN": "{{ dig "apiKeys" "sonatypeGuide" "" . }}",
 {{- end }}
@@ -45,9 +39,11 @@
 {{- if ne .chezmoi.os "windows" }}
   "statusLine": {
     "type": "command",
-    "command": "bash '{{ .chezmoi.homeDir }}/.claude/statusline-command.sh'"
+    "command": "bash \"$HOME/.claude/statusline-command.sh\""
   },
 {{- end }}
+{{- /* 会社アカウント (~/.claude) では server-managed settings が sandbox を有効にし、この値より優先される。
+       無効のときに permissions.deny の Read が効く範囲は docs/agent-instructions.md の Claude Code 節にある */}}
   "sandbox": {
     "enabled": false,
     "autoAllowBashIfSandboxed": true,
@@ -58,7 +54,6 @@
     },
     "filesystem": {
       "allowWrite": [
-        ".",
         "~/Desktop",
         "~/Downloads",
         "~/Works",
@@ -68,20 +63,36 @@
         "~/.local/share/uv",
         "/tmp",
         "/private/tmp"
+      ],
+{{- /* permissions.deny の Read は sandbox の read の deny にも入る。入ったままだと、sandbox の中の chezmoi は設定を開けずに失敗し、
+       uv / pip は開けない設定を黙って飛ばして既定の index を使い、cargo は Takumi Guard の token を読めず crate の解決に失敗し、
+       claude は自分の設定を読めない。
+       各ツールが自分の設定として読むファイルは、permission の判定 (file tool と、Claude Code が解析できる Bash のファイル操作) からは隠したまま、同じパスを sandbox の中のコマンドに開け直す。
+       同じパスの allowRead が deny に勝つことは公式 docs に記載が無く、Claude Code 2.1.325 (macOS) の実装で確かめた挙動に依る。
+       sandbox の中で chezmoi が設定を開けなくなったら (uv / pip は失敗せず既定の index に落ちる)、この対を見直す。
+       chezmoi の age 鍵 (`~/.config/chezmoi/key.txt`) は開け直さない。鍵は暗号化した target の復号に使い、`.chezmoiignore` と一部の template が
+       有無を `stat` で見る。`.chezmoiignore` を通る `chezmoi apply` / `diff` / `status` は、開け直しても sandbox の中では動かない (deny した
+       `~/.codex/.env`・`~/.gemini/.env`・`~/.gemini/settings.json`・`~/.claude/settings.fusion.json`・`~/.claude/settings.fugu.json`・`~/.claude/settings.fugu-cyber.json` を lstat できない)。開け直さないので、鍵を `stat` する template の `chezmoi execute-template` は
+       sandbox の中で失敗する */}}
+      "allowRead": [
+        "~/.config/pip/pip.conf",
+        "~/.config/uv/uv.toml",
+        "~/.cargo/credentials.toml",
+        "~/.config/chezmoi/chezmoi.toml",
+        "~/.claude/settings.json",
+        "~/.claude.json",
+        "~/.claude-private/.claude.json",
+        "~/.gemini/config/mcp_config.json"
       ]
     }
   },
   "permissions": {
-{{- /* インタプリタ・ラッパー・削除・ネットワーク取得 (python / node / xargs / timeout / env / source / rm / curl) は
-       #43 で除去したが、許可プロンプトの大半を占めるため許可に戻した (危険度より効率を優先するユーザー判断。
-       rm は PreToolUse hook が / ~ $HOME * . .. を対象とする再帰削除を block する前提)。シェル本体
-       (sh / bash / zsh / fish) は `bash -c '…'` で hook を素通りさせるため、secret に触る fnox / security /
-       gpg / aws-vault とともに引き続き allow しない。auto mode では wildcarded interpreter の allow は
-       無視され classifier が判定する (default / acceptEdits モードでは効く)。
-       パスや環境変数の値のバリエーションは `*` でまとめる (`*` は空白を含む任意文字列に一致するので
-       `VAR=* cmd` は `VAR=x PATH=/evil cmd` も通す。承知の上で採用)。先頭 `*` はその文字列を含む
-       任意のコマンドに一致し、`bash` とスクリプトパスの間の `*` は `bash -c '…' path` を通すため、
-       どちらも使わない */}}
+{{- /* python / node / xargs / timeout / env / source / rm / curl は許可プロンプトの大半を占めるため、危険度より効率を優先して許可する
+       (rm は、最初の対象が / ~ $HOME * で始まるもの (絶対パスと home 配下を含む) と、. .. とその配下 (./<path>) の再帰削除を PreToolUse hook が止める前提)。sh / bash / zsh / fish は `bash -c '…'` で hook を
+       素通りさせるため、secret に触る fnox / security / gpg / aws-vault とともに許可しない。
+       auto mode では wildcard 付きの interpreter の allow は無視され classifier が判定する (default / acceptEdits では効く)。
+       パスや環境変数の値の違いは `*` でまとめる (`*` は空白を含む任意の文字列に一致し、`VAR=* cmd` は `VAR=x PATH=/evil cmd` も通すが許容する)。
+       先頭の `*` (その文字列を含む任意のコマンドに一致) と、`bash` とスクリプトパスの間の `*` (`bash -c '…' path` に一致) は使わない */}}
     "allow": [
       "Bash(git:*)",
       "Bash(npm:*)",
@@ -242,9 +253,8 @@
       "Bash(timeout:*)",
       "Bash(env:*)",
       "Bash(source:*)",
-{{- /* 複数行・制御構文は改行と `;` でサブコマンドに分割され各行が独立に照合される。
-       for/while/if の各断片を許可してループ単体の確認を消す。ヘッダ内の `$(…)` 等の
-       コマンド置換は別途照合されるため、これらの断片許可で任意コード実行は通らない */}}
+{{- /* 複数行・制御構文は改行と `;` で分割され各断片が独立に照合されるため、for / while / if 等の断片を許可して確認を減らす。
+       `$(…)` 等のコマンド置換は別に照合されるので、断片の許可で任意のコマンドは通らない */}}
       "Bash(for *)",
       "Bash(while *)",
       "Bash(until *)",
@@ -281,36 +291,21 @@
       "Bash(node_modules/.bin/*)",
       "Bash(.venv/bin/*)",
       "Bash(./.venv/bin/*)",
-      "Bash(PYTHONPATH=* uv *)",
-      "Bash(PYTHONPATH=* python3 *)",
-      "Bash(PYTHONPATH=* python *)",
-      "Bash(PYTHONPATH=* .venv/bin/*)",
-      "Bash(PYTHONPATH=* ./.venv/bin/*)",
-      "Bash(SKIP=* git *)",
-      "Bash(SKIP=* mise *)",
-      "Bash(SKIP=* prek *)",
-      "Bash(SKIP=* pre-commit *)",
-      "Bash(MISE_*=* mise *)",
-      "Bash(DPRINT_CACHE_DIR=* dprint *)",
-      "Bash(GOCACHE=* go *)",
-      "Bash(GOLANGCI_LINT_CACHE=* golangci-lint *)",
-      "Bash(GOLANGCI_LINT_CACHE=* mise *)",
-      "Bash(GITLAB_HOST=* glab *)",
-      "Bash(AWS_PROFILE=* aws *)",
-      "Bash(PROJECT_ID=* uv *)",
-      "Bash(bash .claude/verify.sh *)",
-      "Bash(bash ./.claude/verify.sh *)",
-      "Bash(.claude/verify.sh *)",
-      "Bash(./.claude/verify.sh *)",
-      "Edit(**/.claude/verify.sh)",
+{{- /* 環境変数の値は固定する。値の * は空白にもマッチし、`PYTHONPATH=x <別のコマンド> uv <引数>` のように、後ろに許可したコマンド名を含む
+       別のコマンドも確認なしで通すため */}}
+      "Bash(PYTHONPATH=src uv *)",
+      "Bash(PYTHONPATH=src .venv/bin/*)",
+      "Bash(PYTHONPATH=src:. uv *)",
+      "Bash(PYTHONPATH=src:. .venv/bin/*)",
       "Edit(.env.template)",
-{{- /* echo 等の出力を一時ディレクトリへ `>` リダイレクトする形は書き先が Edit 判定される。
-       Read 側と対称に一時領域への書き出しを許可する ($TMPDIR 展開先の macOS /var/folders と /tmp) */}}
+{{- /* `>` リダイレクトの書き先は Edit として判定されるため、Read と対称に一時領域 (/tmp と、macOS の $TMPDIR の展開先の
+       /var/folders) への書き込みを許可する */}}
       "Edit(//tmp/**)",
       "Edit(//private/tmp/**)",
       "Edit(//var/folders/*/*/T/**)",
       "Edit(//private/var/folders/*/*/T/**)",
       "Read(~/.claude/**)",
+      "Read(~/.config/agents/**)",
       "Read(//Library/Application Support/ClaudeCode/**)",
       "Read(//tmp/**)",
       "Read(//private/tmp/**)",
@@ -332,7 +327,6 @@
       "WebFetch",
       "mcp__context7__*",
       "mcp__plugin_github_github__*",
-      "mcp__antigravity__*",
       "mcp__chrome-devtools__*",
       "mcp__playwright__*",
       "mcp__dart__*",
@@ -349,6 +343,13 @@
       "Read(secrets/**)",
       "Read(**/.env)",
       "Read(**/.env.*)",
+{{- /* 値を持たない雛形は secret ではないので、.env 系の deny から外す。`!` (gitignore の否定) は、同じ設定ファイルの deny で
+       前に並ぶ cwd 相対の rule だけを打ち消すので、上の rule より後ろに置く。managed settings など別の設定ファイルが `.env.*` を deny している環境では効かず、
+       雛形は読めないままになる。否定が sandbox の read の deny にも効くかは公式 docs に記載が無く、sandbox の中のコマンドからは
+       雛形を読めないままになりうる */}}
+      "Read(!.env.template)",
+      "Read(!.env.example)",
+      "Read(!.env.sample)",
       "Read(**/.envrc)",
       "Read(**/secrets/**)",
       "Read(**/terraform.tfvars)",
@@ -363,10 +364,49 @@
       "Read(~/.azure/**)",
       "Read(~/.netrc)",
       "Read(~/.npmrc)",
-      "Read(~/.bash_history)",
-      "Read(~/.zsh_history)",
+      "Read(~/.cargo/credentials.toml)",
+      "Read(~/.config/pip/pip.conf)",
+      "Read(~/.config/uv/uv.toml)",
+      "Read(~/.config/chezmoi/chezmoi.toml)",
+      "Read(~/.config/chezmoi/key.txt)",
+      "Read(~/.claude/settings.json)",
+{{- /* .chezmoiremove で消す OpenRouter 用の設定 (API key を含む)。`Read(~/.claude/**)` の allow に入るので、消す前の適用先で読ませない */}}
+      "Read(~/.claude/settings.fusion.json)",
+{{- /* claude-fugu / claude-fugu-cyber が読む Sakana の API key 入りの設定。`Read(~/.claude/**)` の allow に入る */}}
+      "Read(~/.claude/settings.fugu.json)",
+      "Read(~/.claude/settings.fugu-cyber.json)",
+      "Read(~/.claude.json)",
+{{- /* Claude Code が ~/.claude.json の写しを置く場所。`~/.claude/backups/` は `Read(~/.claude/**)` の allow に入るので、deny しないと同じ中身を確認なしで読める */}}
+      "Read(~/.claude.json.backup)",
+      "Read(~/.claude/backups/**)",
+      "Read(~/.codex/.env)",
+      "Read(~/.gemini/.env)",
+      "Read(~/.gemini/config/mcp_config.json)",
+{{- /* .chezmoiremove で消す Gemini CLI の設定 (Maps の API key を含む)。消す前の適用先と、apply が途中で止まった適用先で読ませない */}}
+      "Read(~/.gemini/settings.json)",
+{{- /* shell・REPL・DB クライアントの履歴 (入力したパスワードや token が残りうる)。shell を経ずに起動したツールは $HOME 直下の既定の場所に書き、
+       shell (dot_config/shell/env.sh・dot_config/fish/config.fish) から起動したものは ~/.local/state に書く */}}
+      "Read(~/.*_history)",
+      "Read(~/.local/state/*_history)",
+      "Read(~/.local/share/fish/fish_history)",
+      "Read(~/.ipython/**/history*.sqlite*)",
+      "Read(~/.config/ipython/**/history*.sqlite*)",
+{{- /* .zshrc が HISTFILE を設定する前に macOS の /etc/zshrc が使う ${ZDOTDIR:-$HOME}/.zsh_history */}}
+      "Read(~/.config/zsh/.zsh_history)",
+{{- /* macOS の Terminal.app が zsh の履歴をセッションごとに写す場所 (/etc/zshrc_Apple_Terminal の ${ZDOTDIR:-$HOME}/.zsh_sessions) */}}
+      "Read(~/.zsh_sessions/**)",
+      "Read(~/.config/zsh/.zsh_sessions/**)",
       "Read(~/.claude/.credentials.json)",
-      "Read(~/.codex/auth.json)"
+{{- /* claude-private (CLAUDE_CONFIG_DIR=~/.claude-private) の同じ役割のファイル。settings.json は ~/.claude/settings.json への symlink */}}
+      "Read(~/.claude-private/settings.json)",
+      "Read(~/.claude-private/.claude.json)",
+      "Read(~/.claude-private/backups/**)",
+      "Read(~/.claude-private/.credentials.json)",
+      "Read(~/.codex/auth.json)",
+      "Read(~/.codex-private/auth.json)",
+      "Read(~/.grok/auth.json)",
+{{- /* 復号した credential を標準出力に出す */}}
+      "Bash(gws auth export:*)"
     ],
     "ask": [
       "Bash(ssh:*)",
@@ -379,7 +419,7 @@
     "defaultMode": "auto"
   },
   "hooks": {
-{{- /* 以下の hooks は POSIX シェル + jq 前提。ネイティブ Windows では毎回エラー (exit≠2 で fail-open) になるだけなので設定しない */}}
+{{- /* 以下の hooks は POSIX シェルと jq に依存するため、ネイティブ Windows には設定しない */}}
 {{- if ne .chezmoi.os "windows" }}
     "SessionStart": [
       {
@@ -392,6 +432,8 @@
         ]
       }
     ],
+{{- /* PreToolUse の遮断はスクリプトのファイルへ分けずここに書く。ファイルは許可している rm で消せ、hook のコマンドが
+       exit 2 以外で失敗しても tool の実行は止まらないので、消えると遮断が黙って外れるため */}}
     "PreToolUse": [
       {
         "matcher": "Bash",
@@ -402,16 +444,41 @@
             "timeout": 5
           }
         ]
-      }
-    ],
-    "PostToolUse": [
+      },
+{{- /* EnterWorktree を path 無しで呼ぶと worktree が `.claude/worktrees/` に作られる。CLI が読む置き場所の設定キーは無く、WorktreeCreate hook は
+       作成処理の全体を置き換える (`.worktreeinclude` の複写と片付けを自前で持つことになる) ので使わない。作業場所の worktree は
+       共通規約どおり `git worktree add` で `.worktrees/<name>` に作らせ、既存の worktree へ path で入る形だけを通す。tool ごと deny にすると、
+       sandbox の中から書ける session 自身の worktree にする手段が無くなる */}}
       {
-        "matcher": "Bash",
+        "matcher": "EnterWorktree",
         "hooks": [
           {
             "type": "command",
-            "command": "LOG=~/.claude/command-audit.log; if [ -f \"$LOG\" ] && [ \"$(wc -c < \"$LOG\")\" -gt 10485760 ]; then mv -f \"$LOG\" \"$LOG.1\"; fi; cat | jq -c '{timestamp: (now | todate), command: .tool_input.command}' >> \"$LOG\"; chmod 600 \"$LOG\"",
-            "async": true,
+            "command": "if ! cat | jq -e '.tool_input.path // empty | length > 0' >/dev/null 2>&1; then echo 'BLOCKED: EnterWorktree without path creates the worktree under .claude/worktrees/. Create it with git worktree add .worktrees/<name>, then follow the worktree notes in the user CLAUDE.md (enter it by passing that directory as path, or work in it without entering).' >&2; exit 2; fi",
+            "timeout": 5
+          }
+        ]
+      },
+{{- /* nano-banana MCP (genmedia-creative-studio v3.26.1) の呼び出しを、生成の前に検査する。
+       1 つ目: server は画像を生成して課金した後に保存先を解釈し、output_directory を省く (文字列でない・空白だけの値を含む) と保存も返却もせず、
+       tool の結果にもそれを出さない。絶対パスだとそこでエラーにし、~ で始まるパスは展開せずに project の中へ ~ という名前のディレクトリを作る。
+       tool の description はどれも書かないので、モデルが書きがちなこの 3 つを止める
+       (保存先の検査の全体は upstream に任せる)。保存しなかった画像を response で返す upstream の修正 (GoogleCloudPlatform/genmedia-creative-studio#2259)
+       が入った版では、省いた呼び出しは止めなくてよい。
+       2 つ目: server は ADC で認証するので、gs:// の入力と GCS への出力はユーザーが触れる全 bucket に届く。この tool は permissions.allow で確認なしに
+       通すので、GCS の入出力を止め、読み書きを project のローカルファイルに絞る。http(s):// の入力も、background などで Interactions API を使う呼び出しでは
+       URI のまま送られるので止める。bucket と output_gcs_bucket は、schema に無いが server が受け付ける gcs_bucket_uri の別名 */}}
+      {
+        "matcher": "mcp__nano-banana__nanobanana_image_generation",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if ! cat | jq -e 'def trimmed: if type == \"string\" then gsub(\"^[[:space:]]+|[[:space:]]+$\"; \"\") else \"\" end; .tool_input.output_directory | trimmed | . != \"\" and (test(\"^[/~]\") | not)' >/dev/null 2>&1; then echo 'BLOCKED: nanobanana_image_generation bills for the image before it saves it. It discards the image when output_directory is omitted, fails when output_directory is an absolute path, and does not expand a leading ~. Retry with output_directory set to a path relative to the current project directory.' >&2; exit 2; fi",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "if ! cat | jq -e 'def trimmed: if type == \"string\" then gsub(\"^[[:space:]]+|[[:space:]]+$\"; \"\") else \"\" end; .tool_input | ([.gcs_bucket_uri, .bucket, .output_gcs_bucket] | any(trimmed != \"\")) or ([(.images | arrays | .[]), .base_image, .mask_image] | any(trimmed | test(\"^(gs|https?)://\"))) | not' >/dev/null 2>&1; then echo 'BLOCKED: nano-banana is set up to read and write only local files in the current project directory. Retry without gcs_bucket_uri and without gs:// or http(s):// URIs, passing input images as local file paths.' >&2; exit 2; fi",
             "timeout": 5
           }
         ]
@@ -431,14 +498,15 @@
       }
     ],
 {{- end }}
-    "Stop": [
+    "PostToolUse": [
       {
-        "matcher": "",
+        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "INPUT=$(cat); if printf '%s' \"$INPUT\" | jq -e '.stop_hook_active == true' >/dev/null 2>&1; then exit 0; fi; if [ -x .claude/verify.sh ]; then bash .claude/verify.sh >&2 || exit 2; fi",
-            "timeout": 600
+            "command": "LOG=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/command-audit.log\"; if [ -f \"$LOG\" ] && [ \"$(wc -c < \"$LOG\")\" -gt 10485760 ]; then mv -f \"$LOG\" \"$LOG.1\"; fi; cat | jq -c '{timestamp: (now | todate), command: .tool_input.command}' >> \"$LOG\"; chmod 600 \"$LOG\"",
+            "async": true,
+            "timeout": 5
           }
         ]
       }

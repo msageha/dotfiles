@@ -5,21 +5,20 @@ load ../test_helper
 @test "[files] dotfiles" {
     files_exists=(
         "${HOME}/.config/git/config"
-        "${HOME}/.vimrc"
+        "${HOME}/.config/vim/vimrc"
         "${HOME}/.config/tmux/tmux.conf"
-        "${HOME}/.alias"
+        "${HOME}/.config/shell/alias.sh"
         "${HOME}/.bash_profile"
-        "${HOME}/.zprofile"
+        "${HOME}/.zshenv"
+        "${HOME}/.config/zsh/.zprofile"
         "${HOME}/.config/shell/env.sh"
         "${HOME}/.config/shell/integrations.sh"
         "${HOME}/.ssh/config"
         "${HOME}/.config/git/ignore"
         "${HOME}/.config/git/config.github"
     )
-    # .config/git/config.technoface.gitlab / .config/git/config.sakanaai.github は
-    # age 暗号化 (encrypted_*.age) のため、鍵 (~/.config/chezmoi/key.txt) が無い環境
-    # (CI・鍵未配置マシン) では .chezmoiignore により適用されない。よって
-    # 「常に存在する」前提の本テストには含めない。
+    # age 暗号化した git config (encrypted_*.age) は、鍵 (~/.config/chezmoi/key.txt) が無い環境 (CI 等) では
+    # .chezmoiignore により適用されないため含めない
     for file in "${files_exists[@]}"; do
         echo "Checking ${file}"
         [ -f "${file}" ]
@@ -44,7 +43,7 @@ load ../test_helper
     if [[ "$(uname)" == "Darwin" ]]; then
         skip "gws-* skills are deployed only on macOS"
     fi
-    # skip_cli_tools=true では .claude/skills 自体が管理対象外 (.chezmoiignore の skipCodingAgent gate)
+    # skip_cli_tools=true では .claude/skills 自体が管理対象外 (.chezmoiignore の $skipCodingAgent)
     if cli_tools_skipped; then
         skip "coding agent settings are not managed (skip_cli_tools=true)"
     fi

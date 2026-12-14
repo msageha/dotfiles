@@ -21,13 +21,3 @@ function setup() {
         dpkg -s "${pkg}" &>/dev/null
     done
 }
-
-@test "[files] debian - coding agent CLIs installed (skip_cli_tools=false)" {
-    # skip_cli_tools=true では run_once_before_02_debian が coding_agent.sh を include しない
-    cli_tools_skipped && skip "coding agents are not installed (skip_cli_tools=true)"
-    # インストーラが配置する CLI 名は agy (install_antigravity_cli の probe と揃える)
-    for cli in agy claude codex; do
-        echo "Checking ${cli}"
-        command -v "${cli}" &>/dev/null
-    done
-}

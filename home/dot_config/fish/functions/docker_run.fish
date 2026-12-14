@@ -1,4 +1,4 @@
-function docker_run -d 'run and exec docker container'
+function docker_run -d 'カレントディレクトリをマウントしたコンテナでシェル (または指定したコマンド) を実行する'
     set -l image $argv[1]
     set -l cmd bash
 

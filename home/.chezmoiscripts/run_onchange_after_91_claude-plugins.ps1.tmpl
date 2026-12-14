@@ -1,0 +1,13 @@
+{{ if and (eq .chezmoi.os "windows") (not (dig "skip_windows_extras" false .)) -}}
+{{- /* Windows PowerShell 5.1 は BOM 無しの .ps1 を ANSI として読み、日本語コメントが
+       UTF-8 のまま化けて構文を破壊する。先頭に BOM を出力して UTF-8 として読ませる */ -}}
+{{- "\ufeff" -}}
+{{   include "../install/windows/lib.ps1" }}
+Disable-SleepUntilExit
+# 初回は run_onchange_before_03_coding-agents が入れた claude (%USERPROFILE%\.local\bin) がこの session の PATH に無いので、
+# claude_plugins.ps1 から呼べるよう足す。marketplace と plugin の一覧を埋め込んでいるので、.chezmoidata.toml の claude.* を変えると再実行される
+$env:Path = (Join-Path $env:USERPROFILE '.local\bin') + ';' + $env:Path
+$env:CLAUDE_MARKETPLACES = '{{ includeTemplate "claude-marketplaces" . }}'
+$env:CLAUDE_PLUGINS = '{{ includeTemplate "claude-plugins" . }}'
+{{   include "../install/windows/claude_plugins.ps1" }}
+{{ end -}}

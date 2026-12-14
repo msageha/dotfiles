@@ -74,7 +74,7 @@ for case_dir in "$eval_dir"/cases/$case_glob/; do
 done | xargs -P "$jobs" -L 1 "$eval_dir/run-one.sh" || echo "some runs failed; rerun with -o $out" >&2
 
 find "$out/runs" -mindepth 3 -maxdepth 3 -type d -print0 |
-  xargs -0 -P "$jobs" -n 1 "$eval_dir/judge.sh" || echo "some judgements failed; rerun with -o $out" >&2
+  xargs -0 -P "$jobs" -n 1 "$eval_dir/judge.sh" || echo "some judgments failed; rerun with -o $out" >&2
 # shellcheck source=lib.sh
 source "$eval_dir/lib.sh"
 [[ -d $out/j ]] && remove_project_dir "$out/j"

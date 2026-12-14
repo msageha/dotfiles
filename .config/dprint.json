@@ -1,0 +1,18 @@
+{
+  "excludes": [
+    "../**/node_modules",
+    "../**/*-lock.json",
+    "../mise.lock",
+    "../CLAUDE.md",
+    "../home/dot_claude/**/*.md",
+    "../home/.chezmoitemplates/**",
+    "../home/.chezmoiexternal.toml",
+    "../**/modify_*"
+  ],
+  "plugins": [
+    "https://plugins.dprint.dev/json-0.28.3.wasm@0e7f3720a7ed49349697692011eda675af1b66b199b0be83dd422de578c3e629",
+    "https://plugins.dprint.dev/markdown-0.30.3.wasm@010f17a3372384f29b102906c8c70ce69801cced310ed6b82af18e95b725ca61",
+    "https://plugins.dprint.dev/toml-0.11.3.wasm@7dc6be89a3ecdce3297c95d0ef49e5776426e092a73dc4669e225e60c2683510",
+    "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm@40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae"
+  ]
+}

@@ -1,63 +1,63 @@
 name: Claude Code
 on:
-  # issue_comment は第三者も起動できるため、job の if で OWNER / MEMBER に限定している
-  issue_comment:
+  # PR で呼ぶと PR の head を checkout する。author に書き込み権限が無い PR では action が一部のコマンドを拒否するが、
+  # sandbox ではないので、外部の人の PR ではコードを確かめてから呼ぶ
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
   pull_request_review_comment:
     types: [created]
-  # assigned は if 条件 (@claude メンション必須) と噛み合わないため opened のみ
+  # job の if が @claude メンションを要求するため、本文を持たない assigned は使わない
   issues:
     types: [opened]
   pull_request_review:
     types: [submitted]
 
+permissions: {}
+
 concurrency:
-  # issue / PR 単位で直列化する。実行中ジョブは変更を push しうるためキャンセルしない
+  # issue / PR 単位で直列化する。実行中の job は push しうるのでキャンセルしない
   group: claude-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   claude:
-    # @claude メンション + author_association による一次フィルタ。
-    # 起動は OWNER / MEMBER のみに許可する (COLLABORATOR は read-only の
-    # outside collaborator も含みうるため許可しない)。
-    # なお書き込み権限の厳密な検証は claude-code-action 内部でも行われる
-    # (src/entrypoints/prepare.ts が src/github/validation/permissions.ts の
-    # checkWritePermissions を呼び、write/admin 以外なら実行を拒否する)
-    if: |
-      (github.event_name == 'issue_comment' &&
-        contains(github.event.comment.body, '@claude') &&
-        contains(fromJSON('["OWNER", "MEMBER"]'), github.event.comment.author_association)) ||
-      (github.event_name == 'pull_request_review_comment' &&
-        contains(github.event.comment.body, '@claude') &&
-        contains(fromJSON('["OWNER", "MEMBER"]'), github.event.comment.author_association)) ||
-      (github.event_name == 'pull_request_review' &&
-        contains(github.event.review.body, '@claude') &&
-        contains(fromJSON('["OWNER", "MEMBER"]'), github.event.review.author_association)) ||
-      (github.event_name == 'issues' &&
-        (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) &&
-        contains(fromJSON('["OWNER", "MEMBER"]'), github.event.issue.author_association))
+    name: claude
+    # runner を起動する前の一次フィルタで、書き込み権限の厳密な検証は claude-code-action の内部で行う。
+    # COLLABORATOR は read-only の outside collaborator を含みうるので許可しない。
+    # issue_comment は comment と issue の両方の author_association を持つため、comment を先に評価する。
+    # | だと zizmor が末尾の改行を ${{ }} の外の文字とみなし、常に真の条件と判定するので >- にする
+    if: >-
+      ${{
+      contains(fromJSON('["OWNER", "MEMBER"]'),
+        github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association) &&
+      (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      )
+      }}
 
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-      id-token: write
-      actions: read
+      contents: write # Claude がブランチに commit を push するため
+      pull-requests: write # Claude が PR にコメントするため
+      issues: write # Claude が issue にコメントするため
+      id-token: write # claude-code-action が OIDC で Claude GitHub App の token を取得するため
+      actions: read # Claude が PR の CI 結果を読むため
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
-          # claude-code-action は自前の token で git 認証を構成する
+          # claude-code-action が自前の token で git 認証を構成するので、checkout の認証情報は残さない
           persist-credentials: false
 
       - name: Run Claude Code
-        id: claude
-        uses: anthropics/claude-code-action@5eb090f3c3afd701a0672cd32981197ca27688f6 # v1.0.253
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # environment に移さない。Free plan の private リポジトリでは environment を使えず、public リポジトリで
+          # required reviewers を付けると @claude の起動のたびに承認が要るため
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }} # zizmor: ignore[secrets-outside-env]

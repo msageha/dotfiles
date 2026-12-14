@@ -1,5 +1,8 @@
 {{/* age は単一共有鍵で全マシン共通 (秘密鍵の配置手順は README) */ -}}
 encryption = "age"
+# 既定 (auto) は PATH に age があればそれを使う。age は repo の mise.toml にしか無いので、
+# mise の shim が PATH にあると $HOME で動くスクリプトからの復号が失敗する。常に内蔵の age を使う
+useBuiltinAge = true
 [age]
     identity = {{ (joinPath .chezmoi.homeDir ".config" "chezmoi" "key.txt") | quote }}
     recipient = "age100fze4m9k88fyzpg2z5l2hfmk9f299mzl63sjz3s9gk0s8hkt94smeccd0"
@@ -9,10 +12,8 @@ autoCommit = true
 autoPush = true
 
 {{ if eq .chezmoi.os "windows" -}}
-# chezmoi の既定は pwsh 優先 (無ければ powershell にフォールバック) のため、pwsh の有無で
-# .ps1 スクリプトの実行ホストが変わらないよう、標準搭載の Windows PowerShell 5.1 に固定する。
-# -NoProfile: プロファイル (starship 初期化等) をスクリプト実行のたびに読ませない。
-# -ExecutionPolicy Bypass: 既定が Restricted のマシンでも apply が失敗しないようにする
+# chezmoi の既定は pwsh 優先のため、pwsh の有無で .ps1 の実行ホストが変わらないよう標準の Windows PowerShell 5.1 に固定する。
+# -NoProfile はプロファイル (starship 初期化等) を毎回読ませないため、-ExecutionPolicy Bypass は既定が Restricted のマシンでも apply を通すため
 [interpreters.ps1]
 command = "powershell"
 args = ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass"]
@@ -33,10 +34,13 @@ computer_name = {{ promptStringOnce . "computer_name" (printf "e.g.: %s***-<user
 {{-   $skipCliTools = promptBoolOnce . "skip_cli_tools" "Skip CLI tool installation? (default: yes)" true }}
 skip_cli_tools = {{ $skipCliTools }}
 {{-   $skipGuiTools := true }}
+{{-   $skipSecrets := true }}
 {{-   if not $skipCliTools }}
 {{-     $skipGuiTools = promptBoolOnce . "skip_gui_tools" "Skip GUI tool installation? (default: yes)" true }}
+{{-     $skipSecrets = promptBoolOnce . "skip_secrets" "Skip setting up secrets from 1Password (age key / API keys / SSH keys)? (default: yes)" true }}
 {{-   end }}
 skip_gui_tools = {{ $skipGuiTools }}
+skip_secrets = {{ $skipSecrets }}
 {{- end }}
 
 {{ $skipWindowsExtras := false -}}
@@ -49,13 +53,9 @@ skip_windows_extras = {{ $skipWindowsExtras }}
 # API キーは fnox が環境変数として注入する (README)。fnox / 1Password 未導入の初回 bootstrap でも
 # 通るよう、未注入の変数は空文字で展開する
 [data.apiKeys]
-anthropic = {{ env "ANTHROPIC_API_KEY" | quote }}
-openai = {{ env "OPENAI_API_KEY" | quote }}
-gemini = {{ env "GEMINI_API_KEY" | quote }}
 googleMaps = {{ env "GOOGLE_MAP_API_KEY" | quote }}
 fugu = {{ env "FUGU_API_KEY" | quote }}
 fuguCyber = {{ env "FUGU_PAYG_API_KEY" | quote }}
-openRouter = {{ env "OPENROUTER_API_KEY" | quote }}
 sonatypeGuide = {{ env "SONATYPE_GUIDE_TOKEN" | quote }}
 takumiGuard = {{ env "TAKUMI_GUARD_API_KEY" | quote }}
 {{- end }}

@@ -1,0 +1,243 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>msageha/.github:renovate-preset#v1.0.0"
+  ],
+  "gitIgnoredAuthors": [
+    "github-actions[bot]@users.noreply.github.com"
+  ],
+  "packageRules": [
+    {
+      "description": "gcloud はほぼ毎週 major が上がるので、major も non-major と同じグループ PR で自動マージする",
+      "matchDepNames": [
+        "google/cloud-sdk"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch",
+      "automerge": true
+    },
+    {
+      "description": "age / fnox は mise.toml の `# renovate:` 注釈 (regex manager) で更新するので、組み込みの mise manager では無効にして重複 PR を防ぐ (op は preset が公開日付きの専用の datasource で更新する)",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchDepNames": [
+        "age",
+        "fnox"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "flarectl は cloudflare-go の v0 系にしか無く、v1.0.0 以上の release には flarectl の binary が無い。github-releases datasource ではこれを検知できないので v1 未満に限る",
+      "matchDepNames": [
+        "cloudflare/cloudflare-go"
+      ],
+      "allowedVersions": "<1.0.0"
+    },
+    {
+      "description": "typescript-language-server は JS 版の tsserver を前提とするので、typescript は 5 系に留める",
+      "matchDatasources": [
+        "npm"
+      ],
+      "matchDepNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<6"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "chezmoi.yaml workflow (sh / ps1) と両 Dockerfile で chezmoi インストーラに渡す版を、mise.toml の chezmoi と同じグループ PR で更新する",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/chezmoi\\.yaml$/",
+        "/^docker/Dockerfile\\.debian$/",
+        "/^docker/Dockerfile\\.alpine$/"
+      ],
+      "matchStrings": [
+        "get\\.chezmoi\\.io\\)\" -- -b \"\\$HOME/\\.local/bin\" -t v(?<currentValue>[\\d.]+)",
+        "get\\.chezmoi\\.io/ps1'\\)} -b '\\$chezmoiBin' -t 'v(?<currentValue>[\\d.]+)'"
+      ],
+      "depNameTemplate": "twpayne/chezmoi",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)"
+    },
+    {
+      "customType": "regex",
+      "description": "`# renovate: datasource= depName= [packageName=] [versioning=] [extractVersion=]` 注釈の直下の `key = \"version\"` 行を更新する。java-version datasource は temurin- prefix の無い版を返すので、prefix を currentValue の外に置く",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoidata\\.toml$/",
+        "/^mise\\.toml$/",
+        "/^home/dot_config/mise/config\\.toml\\.tmpl$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z.-]+) depName=(?<depName>\\S+)(?: packageName=(?<packageName>\\S+))?(?: versioning=(?<versioning>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?\\n\"?[A-Za-z0-9_.:/@-]+\"? = \"(?:temurin-)?(?<currentValue>[^\"]+)\""
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Docker のベースイメージを更新する (docker-image-cd / docker workflow の base:、mise.toml の build-<tag> タスク、Dockerfile の ARG BASE_IMAGE)",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/docker-image-cd\\.yaml$/",
+        "/^\\.github/workflows/docker\\.yaml$/",
+        "/^mise\\.toml$/",
+        "/^docker/Dockerfile\\.debian$/",
+        "/^docker/Dockerfile\\.alpine$/"
+      ],
+      "matchStrings": [
+        "base: (?<depName>[^:]+):(?<currentValue>[^\\s]+)\\n",
+        "mise run docker-build [a-z-]+ (?<depName>[a-z0-9./_-]+):(?<currentValue>[\\w.-]+) ",
+        "ARG BASE_IMAGE=(?<depName>[a-z0-9./_-]+):(?<currentValue>[\\w.-]+)\\n"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoiexternal\\.toml$/"
+      ],
+      "matchStrings": [
+        "github\\.com/dracula/vim/archive/(?<currentDigest>[a-f0-9]{40})\\.tar\\.gz"
+      ],
+      "depNameTemplate": "dracula/vim",
+      "packageNameTemplate": "https://github.com/dracula/vim",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoiexternal\\.toml$/"
+      ],
+      "matchStrings": [
+        "github\\.com/dracula/delta/archive/(?<currentDigest>[a-f0-9]{40})\\.tar\\.gz"
+      ],
+      "depNameTemplate": "dracula/delta",
+      "packageNameTemplate": "https://github.com/dracula/delta",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoiexternal\\.toml$/"
+      ],
+      "matchStrings": [
+        "github\\.com/dracula/tmux/archive/(?<currentDigest>[a-f0-9]{40})\\.tar\\.gz"
+      ],
+      "depNameTemplate": "dracula/tmux",
+      "packageNameTemplate": "https://github.com/dracula/tmux",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoiexternal\\.toml$/"
+      ],
+      "matchStrings": [
+        "github\\.com/dracula/dircolors/archive/(?<currentDigest>[a-f0-9]{40})\\.tar\\.gz"
+      ],
+      "depNameTemplate": "dracula/dircolors",
+      "packageNameTemplate": "https://github.com/dracula/dircolors",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoiexternal\\.toml$/"
+      ],
+      "matchStrings": [
+        "raw\\.githubusercontent\\.com/paulirish/git-open/(?<currentDigest>[a-f0-9]{40})/"
+      ],
+      "depNameTemplate": "paulirish/git-open",
+      "packageNameTemplate": "https://github.com/paulirish/git-open",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoiexternal\\.toml$/"
+      ],
+      "matchStrings": [
+        "raw\\.githubusercontent\\.com/dracula/ghostty/(?<currentDigest>[a-f0-9]{40})/"
+      ],
+      "depNameTemplate": "dracula/ghostty",
+      "packageNameTemplate": "https://github.com/dracula/ghostty",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoiexternal\\.toml$/"
+      ],
+      "matchStrings": [
+        "raw\\.githubusercontent\\.com/dracula/xcode/(?<currentDigest>[a-f0-9]{40})/"
+      ],
+      "depNameTemplate": "dracula/xcode",
+      "packageNameTemplate": "https://github.com/dracula/xcode",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoitemplates/external-fonts\\.toml$/"
+      ],
+      "matchStrings": [
+        "github\\.com/powerline/fonts/archive/(?<currentDigest>[a-f0-9]{40})\\.tar\\.gz"
+      ],
+      "depNameTemplate": "powerline/fonts",
+      "packageNameTemplate": "https://github.com/powerline/fonts",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "description": "chezmoi external の source-han-code-jp を更新する。フォントのリリースは R 付きタグだけ (無印はソースのリリース) なので R 付きに限る",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoitemplates/external-fonts\\.toml$/"
+      ],
+      "matchStrings": [
+        "source-han-code-jp/archive/refs/tags/(?<currentValue>[\\d.]+R)\\.zip"
+      ],
+      "depNameTemplate": "adobe-fonts/source-han-code-jp",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^(?<version>[\\d.]+R)$",
+      "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/actions/setup-mise/action\\.yml$/"
+      ],
+      "matchStrings": [
+        "default: \"(?<currentValue>[\\d.]+)\"\\n"
+      ],
+      "depNameTemplate": "jdx/mise",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^install/macos/system_settings\\.sh$/",
+        "/^install/ubuntu/system_settings\\.sh$/",
+        "/^install/windows/system_settings\\.ps1$/"
+      ],
+      "matchStrings": [
+        "raw\\.githubusercontent\\.com/dracula/wallpaper/(?<currentDigest>[a-f0-9]{40})/"
+      ],
+      "depNameTemplate": "dracula/wallpaper",
+      "packageNameTemplate": "https://github.com/dracula/wallpaper",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
+    }
+  ]
+}

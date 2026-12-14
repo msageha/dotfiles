@@ -1,0 +1,8 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/bin/bash
+set -euo pipefail
+
+# mise 本体を .chezmoidata.toml の mise.version で入れる (macOS は Homebrew で入れる)。版が変わると再実行して置き換える。
+# curl を入れる run_once_before_02_{debian,alpine} の後に走る
+curl -fsSL https://mise.run | MISE_VERSION=v{{ .mise.version }} sh
+{{ end -}}

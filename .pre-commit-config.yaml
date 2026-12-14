@@ -1,78 +1,140 @@
-# Claude Code へそのまま渡されるファイルのため formatter に書き換えさせない
+# Claude Code にそのまま渡すファイルなので formatter に書き換えさせない
 exclude: ^home/dot_claude/CLAUDE\.md$
-# stages 未指定の hook は commit 時に走る。push 時は下の local hooks (テンプレート描画・install スクリプト・Docker バリアント表の bats) だけを追加で回す
-default_stages: [pre-commit]
+# commitlint を commit-msg stage で、chezmoi の描画と bats を pre-push stage で動かすため、その hook も導入する
+default_install_hook_types:
+  - pre-commit
+  - pre-push
+  - commit-msg
+# stages 未指定の hook は導入した全 hook type で走るため、commit 時に限る
+default_stages:
+  - pre-commit
+
 repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+  # pre-commit/pre-commit-hooks の repo を使うと、prek は hook の Python 依存 (ruamel.yaml 等) を、版の固定も公開からの猶予もなく
+  # 環境を作るたびに解決する。prek 本体に組み込まれた同じ id の実装を使い、版は mise.toml の prek で固定する
+  - repo: builtin
     hooks:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
+      # modify_ と .chezmoitemplates/ は Go テンプレート構文を含み YAML / JSON / TOML として不正なため除外する
       - id: check-yaml
+        exclude: ^home/(\.chezmoitemplates/|(.+/)?modify_)
       - id: check-json
-        # chezmoi の modify-template / includeTemplate 対象は Go テンプレート構文を
-        # 含み JSON として不正なため除外する
-        exclude: ^home/(\.chezmoitemplates/|modify_)
+        exclude: ^home/(\.chezmoitemplates/|(.+/)?modify_)
       - id: check-toml
-        exclude: ^home/((dot_codex|dot_grok)/modify_private_config\.toml|\.chezmoiexternal\.toml|\.chezmoitemplates/)
+        exclude: ^home/((.+/)?modify_|\.chezmoiexternal\.toml|\.chezmoitemplates/)
+      # mise.lock は拡張子が無く TOML と判定されないので、別に検査する
+      - id: check-toml
+        name: check toml (mise.lock)
+        types: [text]
+        files: (^|/)mise\.lock$
+      # 既定では staged の追加だけを見て、CI の mise run pre-commit では何も検査しないので、追加か変更かを問わず渡したファイルを検査する
       - id: check-added-large-files
-        args: [--maxkb=1000]
+        args: [--enforce-all, --maxkb=1000]
       - id: check-case-conflict
-      - id: check-merge-conflict
+      - id: check-illegal-windows-names
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
       - id: check-symlinks
       - id: destroyed-symlinks
-      - id: check-executables-have-shebangs
+      # 既定では merge・rebase の途中でしか検査せず、CI の mise run pre-commit と cherry-pick・stash pop の後では conflict marker が残っても通るので、常に検査する
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
       - id: mixed-line-ending
         args: [--fix=lf]
       - id: detect-private-key
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: 745eface02aef23e168a8afb6b5737818efbea95 # frozen: v0.11.0.1
-    hooks:
-      - id: shellcheck
-        args: [--severity=warning]
-  - repo: https://github.com/hadolint/hadolint
-    rev: 2eece55955ced00200be9729e9728cb7dacca505 # frozen: v2.15.1
-    hooks:
-      - id: hadolint
-        args: [--ignore, DL3008, --ignore, DL3018]
-  - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: c92afdf2c6ca336aaa8f39e2bd8d48f62dbd8e1f # frozen: v1.31.1
-    hooks:
-      - id: zizmor
+      # private リポジトリでは ruleset で main への push を止められないので、手元で止める
+      - id: no-commit-to-branch
+        args: [--branch, main]
+  # ツールは mise.toml で pin した版を使う。git hook はシェルの PATH を引き継がないことがあるので、mise exec / mise run で起動する。
+  # ツールを指定しない mise exec は mise.toml の全ツールを解決し、未インストールのものを入れようとするので、hook が使うツールを指定する
   - repo: local
     hooks:
       - id: dprint-fmt
         name: Format json/yaml/markdown/toml with dprint
         language: system
-        entry: mise exec -- dprint fmt --allow-no-files
+        # --allow-no-files: 渡されたファイルがすべて .config/dprint.json の excludes に当たるとき
+        # (mise.lock だけの commit 等) に exit 14 (No files found) で失敗しないようにする
+        entry: mise exec dprint -- dprint fmt --allow-no-files
         types_or: [json, yaml, markdown, toml]
+      # --strict-exit: error 以外 (warn・info) の所見も失敗にする。
+      # --shellcheck: shellcheck が無いときに run: の検査を黙って飛ばさず失敗にする。
+      # --no-online: 環境変数で online の検査が有効になっても、commit を GitHub API に依存させない (online の検査は CI で行う)。
+      # required-checks の検査は全 workflow を見るので、ファイルを渡さず、workflow を消すだけの commit でも走らせる
+      - id: jactionlint
+        name: Lint GitHub Actions workflows with jactionlint
+        language: system
+        entry: mise exec jactionlint shellcheck -- jactionlint --strict-exit --no-online --shellcheck shellcheck
+        files: (^\.github/|(^|/)action\.ya?ml$)
+        pass_filenames: false
+        include_deleted: true
+      - id: typos
+        name: Check spelling with typos
+        language: system
+        # prek はファイル名を直接渡すので、--force-exclude で typos の設定の除外を渡したファイルにも適用する。
+        # 明示的に渡されたファイルは binary でも検査するので、text だけを渡す
+        entry: mise exec typos -- typos --force-exclude
+        types: [text]
+      # --offline: 環境の token を拾っても、commit を GitHub API に依存させない (online audit は CI で行う)。
+      # ファイルを渡すのは、作業ツリー全体を走査すると未追跡の草稿で commit が止まるため
+      - id: zizmor
+        name: Audit GitHub Actions workflows and hook config with zizmor
+        language: system
+        entry: mise exec zizmor -- zizmor --persona auditor --strict-collection --offline
+        files: (^\.github/workflows/[^/]+\.ya?ml$|(^|/)action\.ya?ml$|^\.github/dependabot\.ya?ml$|^\.pre-commit-(config|hooks)\.yaml$)
+      - id: shellcheck
+        name: Lint shell scripts with shellcheck
+        language: system
+        entry: mise exec shellcheck -- shellcheck --severity=warning
+        types: [shell]
+      # DL3008・DL3018: apt・apk のパッケージの版は固定しない (ベースイメージの digest で再現性を持たせる)
+      - id: hadolint
+        name: Lint Dockerfiles with hadolint
+        language: system
+        entry: mise exec hadolint -- hadolint --ignore DL3008 --ignore DL3018
+        types: [dockerfile]
       - id: psscriptanalyzer
         name: Lint PowerShell scripts with PSScriptAnalyzer
         language: system
-        entry: mise exec -- pwsh -NoProfile -CommandWithArgs 'if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) { Install-Module PSScriptAnalyzer -Force -Scope CurrentUser }; $findings = @($args | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error -ExcludeRule PSAvoidUsingWriteHost, PSUseBOMForUnicodeEncodedFile, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns }); if ($findings) { $findings | Format-Table -AutoSize | Out-String | Write-Host; exit 1 }'
+        entry: mise exec powershell -- pwsh -NoProfile -CommandWithArgs 'if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) { Install-Module PSScriptAnalyzer -Force -Scope CurrentUser }; $findings = @($args | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error -ExcludeRule PSAvoidUsingWriteHost, PSUseBOMForUnicodeEncodedFile, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns }); if ($findings) { $findings | Format-Table -AutoSize | Out-String | Write-Host; exit 1 }'
         require_serial: true
         types: [powershell]
       - id: chezmoi-dry-run
-        name: Render every chezmoi template (chezmoi apply --dry-run --force)
+        name: Render managed chezmoi templates (chezmoi apply --dry-run --force)
         language: system
-        # 既定 source (~/.local/share/chezmoi) ではなく、push しようとしている checkout を検証する
-        entry: mise exec -- chezmoi apply --dry-run --force --source .
+        # 既定の source (~/.local/share/chezmoi) ではなく、push しようとしている checkout を描画する
+        entry: mise exec chezmoi -- chezmoi apply --dry-run --force --source .
         pass_filenames: false
         always_run: true
         stages: [pre-push]
       - id: bats-install
         name: Run bats tests for install scripts and Docker variants
         language: system
-        entry: mise exec -- bats -r tests/install tests/docker
+        entry: mise exec bats -- bats -r tests/install tests/docker
         pass_filenames: false
         always_run: true
         stages: [pre-push]
-  - repo: https://github.com/crate-ci/typos
-    rev: 7f9d0819ca1c008ade73f4b41fa9d258d48f605b # frozen: v1.51.1
-    hooks:
-      - id: typos
-  - repo: https://github.com/rhysd/actionlint
-    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12
-    hooks:
-      - id: actionlint-system
+      # CI の gitleaks job は commit 後の検知なので、commit 前に止めるのはこの hook が担う
+      # (GitHub Free plan の private リポジトリには push protection が無い)
+      - id: gitleaks
+        name: Scan staged changes for secrets with gitleaks
+        language: system
+        entry: mise exec gitleaks -- gitleaks git --pre-commit --redact --staged --verbose
+        pass_filenames: false
+      - id: commitlint
+        name: Lint commit message with commitlint
+        # language: node なので prek が node と依存を隔離環境に入れる。リポジトリに node は要らない
+        language: node
+        # additional_dependencies が引く依存も公開から 7 日たった版に限る。npm の min-release-age は npm 11.10 以上でしか効かず、
+        # language_version が無いと prek は手元や runner に既にある Node.js とその npm を使うので、npm 11.10 以上を同梱する版を指定する
+        # renovate: depName=node
+        language_version: "26.14.0"
+        # prek は依存を npm install -g で入れ、global mode ではプロジェクトの .npmrc を読まないので、環境変数で渡す
+        env:
+          npm_config_min_release_age: "7"
+        additional_dependencies:
+          ["@commitlint/cli@21.3.0", "@commitlint/config-conventional@21.3.0"]
+        # commitlint は .config/ の設定を自動では探さない。prek は commit message のファイルを最後に渡すので、--edit を最後に置く
+        entry: commitlint --config .config/commitlint.config.mjs --edit
+        stages: [commit-msg]

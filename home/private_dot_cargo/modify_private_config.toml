@@ -1,0 +1,24 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  cargo のユーザー設定のうち、crates.io を Takumi Guard (悪性パッケージを遮断するパッケージレジストリ) に置き換える source の設定と
+  registry.global-min-publish-age だけを差し替え、手で足した設定 (別の registry・build 設定等) は温存する。TOML として読み書きするので、
+  コメントとキーの順序は保たれない。Takumi Guard の token は credentials.toml (modify_private_credentials.toml) に置く。
+  global-min-publish-age: 依存の解決で公開から日の浅い版を選ばない。Rust 1.100 以降の cargo が読み、それより前の cargo は無視する。
+  Cargo.lock にある版と、cargo install / cargo binstall が入れる crate の版には効かない。
+*/ -}}
+{{- $desired := printf `
+[registry]
+global-min-publish-age = "%d days"
+
+[source.crates-io]
+replace-with = "takumi-guard"
+
+[registries.takumi-guard]
+index = "sparse+https://crates.flatt.tech/"
+credential-provider = "cargo:token"
+` .packages.minimumReleaseAgeDays | fromToml -}}
+{{- $current := dict -}}
+{{- with trim (dig "stdin" "" .chezmoi) -}}
+{{-   $current = fromToml . -}}
+{{- end -}}
+{{- mergeOverwrite $current $desired | toToml -}}
