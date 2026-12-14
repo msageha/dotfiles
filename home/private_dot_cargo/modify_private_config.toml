@@ -6,17 +6,19 @@
   global-min-publish-age: 依存の解決で公開から日の浅い版を選ばない。Rust 1.100 以降の cargo が読み、それより前の cargo は無視する。
   Cargo.lock にある版と、cargo install / cargo binstall が入れる crate の版には効かない。
 */ -}}
-{{- $config := dict -}}
+{{- $desired := printf `
+[registry]
+global-min-publish-age = "%d days"
+
+[source.crates-io]
+replace-with = "takumi-guard"
+
+[registries.takumi-guard]
+index = "sparse+https://crates.flatt.tech/"
+credential-provider = "cargo:token"
+` .packages.minimumReleaseAgeDays | fromToml -}}
+{{- $current := dict -}}
 {{- with trim (dig "stdin" "" .chezmoi) -}}
-{{-   $config = fromToml . -}}
+{{-   $current = fromToml . -}}
 {{- end -}}
-{{- $registry := dig "registry" (dict) $config -}}
-{{- $_ := set $registry "global-min-publish-age" (printf "%d days" .packages.minimumReleaseAgeDays) -}}
-{{- $_ = set $config "registry" $registry -}}
-{{- $source := dig "source" (dict) $config -}}
-{{- $_ = set $source "crates-io" (dict "replace-with" "takumi-guard") -}}
-{{- $_ = set $config "source" $source -}}
-{{- $registries := dig "registries" (dict) $config -}}
-{{- $_ = set $registries "takumi-guard" (dict "index" "sparse+https://crates.flatt.tech/" "credential-provider" "cargo:token") -}}
-{{- $_ = set $config "registries" $registries -}}
-{{- toToml $config -}}
+{{- mergeOverwrite $current $desired | toToml -}}

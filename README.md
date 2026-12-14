@@ -184,7 +184,7 @@ macOS / Linux では Go (`GOPROXY`) はどの構成でも、npm / pip / uv / car
 
 猶予のほかに、npm と pnpm で次の制限を設定する。
 
-- npm は git と URL の依存を直接依存にだけ許す (`allow-git=root` / `allow-remote=root`)。これらは registry を経ないので、Takumi Guard の検査も猶予も効かない。tarball を registry の URL の配下以外 (別のホストや別のパス) から配る registry では、その registry の推移的依存も止まる。`allow-remote` は npm 11.15 以降が読む。それより前の npm は設定を無視し、11.2 以降は Unknown user config の警告を出す。
+- npm は git と URL の依存を直接依存にだけ許す (`allow-git=root` / `allow-remote=root`)。これらは registry を経ないので、Takumi Guard の検査も猶予も効かない。tarball を registry の URL の配下以外 (別のホストや別のパス) から配る registry では、その registry の推移的依存も止まる。`allow-git` は npm 11.9 以降、`allow-remote` は 11.15 以降が読む。それより前の npm は設定を無視し、11.2 以降は Unknown user config の警告を出す。
 - pnpm は、以前の版にあった trusted publishing / provenance が無い版を拒否する (`trustPolicy: no-downgrade`)。lockfile にある版も対象で、該当する版を含むプロジェクトは install が止まる。正当な理由で失った package は、プロジェクトの `pnpm-workspace.yaml` の `trustPolicyExclude` に `- "<package>@<version>"` を書いて外す。
 
 コーディングエージェントの CLI (Claude Code / Codex / Antigravity) と、Linux で入れる mise 本体は、`home/.chezmoidata.toml` で版を固定し、Renovate が公開から 7 日経った版に上げる。CLI の自己更新は止めているので、`claude update` などで上げず、Renovate の PR を待つ。macOS / Linux では CLI を mise で入れる。
