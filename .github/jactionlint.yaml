@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jdx/jactionlint/main/schema/jactionlint-config.json
+profile: pedantic
+
+rules:
+  # ubuntu-latest は GitHub が新しい image に切り替えるが、job が使うのは mise で pin したツールと git・gh だけで
+  # 影響が小さいので、版を固定して更新の PR を毎回レビューする手間をかけない
+  mutable-runner-label: off
+  # 使う action だけを並べ、新しい action は明示して足す。リポジトリの Actions 許可設定より広げない
+  forbidden-uses:
+    allow:
+      - actions/checkout
+      - jdx/mise-action
+      - anthropics/claude-code-action
+      # docker.yaml・docker-image-cd.yaml が image を build・公開する
+      - docker/login-action
+      - docker/setup-buildx-action
+      - docker/build-push-action
+      # docker-image-cd.yaml が arch ごとの digest を merge job に渡す
+      - actions/upload-artifact
+      - actions/download-artifact
+      # dope-corp/.github の reusable workflow。リポジトリ名だけのパターンでは reusable workflow に一致しない
+      - dope-corp/.github/.github/workflows/*
+  # 止まった job が runner の時間を使い続けないよう、今の最長の job (docker-image-cd.yaml の build の 120 分) を上限にする
+  timeout-too-long:
+    max: 120
+
+config-variables: []
+config-secrets:
+  - CLAUDE_CODE_OAUTH_TOKEN
+  - DOCKERHUB_USERNAME
+  - DOCKERHUB_TOKEN
+
+# GitHub の ruleset の設定はコードから読めないので、ruleset の required checks と手で揃える
+required-checks:
+  - name: prek
+    branches: [main]
+  - name: gitleaks / gitleaks
+    branches: [main]
+  - name: pr-title / pr-title
+    branches: [main]
+
+paths:
+  .github/jactionlint.yaml:
+    ignore:
+      # 別リポジトリの reusable workflow は jactionlint が中を読めないので、それを呼ぶ job の check には
+      # 「報告されるか判定できない」info が出る。その info だけを外し、呼び出し側の job の name と食い違うときの error は残す。
+      # 本体の job の name と、trigger の絞り込み (paths・branches・types) で check が報告されない場合は検出しない
+      - 'calls the reusable workflow "[^"]+" of another repository$'
+  .github/workflows/docker-image-cd.yaml:
+    ignore:
+      # cache の scope に書くのは main への push で走るこの workflow だけ (PR の docker.yaml は読むだけ) なので、PR の内容は入らない
+      - "docker/build-push-action restores a cache although the job pushes an image"
+  .github/workflows/chezmoi.yaml:
+    ignore:
+      # README のセットアップと同じ公式の installer (get.chezmoi.io) の経路が動くことを確かめる job なので、installer をそのまま実行する
+      - 'the script downloaded from "get\.chezmoi\.io"'
+
+# 外部の runner サービスは使わないので、そのラベルも受け付けない
+self-hosted-runner:
+  providers: []
+
+shellcheck:
+  enable: [all]

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     # check 名に base image の tag を含めない (Renovate の更新で check 名が変わらないように)
@@ -49,9 +53,11 @@ jobs:
           # GitHub API のレート制限を避けるため token を BuildKit secret で渡す (無くてもビルドできる)。
           secrets: |
             github_token=${{ github.token }}
-          # scope を docker-image-cd の <tag>-linux-amd64 と揃え、main のビルドキャッシュを再利用する
+          # scope を docker-image-cd の <tag>-linux-amd64 と揃え、main のビルドキャッシュを再利用する。
+          # PR からは書き込まない (cache-to を置かない)。書くと、公開する image を build する docker-image-cd が PR の内容のキャッシュを読む
           cache-from: type=gha,scope=${{ matrix.variant.tag }}-linux-amd64
-          cache-to: type=gha,mode=max,scope=${{ matrix.variant.tag }}-linux-amd64
       # docker-image-cd の smoke test と同じ確認
       - name: Smoke test image
-        run: docker run --rm dotfiles:${{ matrix.variant.tag }}-ci fish -c 'mise --version'
+        env:
+          VARIANT_TAG: ${{ matrix.variant.tag }}
+        run: docker run --rm "dotfiles:${VARIANT_TAG}-ci" fish -c 'mise --version'

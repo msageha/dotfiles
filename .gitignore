@@ -2,14 +2,16 @@
 
 !.gitignore
 !.pre-commit-config.yaml
-!_typos.toml
+!typos.toml
+!.config
+!.config/**
+!.editorconfig
+!.gitattributes
 !.github
 !.github/**
 !fnox.toml
 !mise.toml
 !mise.lock
-!dprint.json
-!renovate.json
 
 !docker
 !docker/**

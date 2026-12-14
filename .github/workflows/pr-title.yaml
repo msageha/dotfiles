@@ -1,0 +1,25 @@
+name: PR Title
+
+on:
+  # squash merge の commit title は PR タイトルになるので、タイトルの変更 (edited) でも検査し直す。
+  # required check は head の commit ごとに付くので、push (synchronize) でも検査する
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# job の name は required status check の名前 "<この job の name> / <本体の job の name>" になる。
+# 変えるときは ruleset と .github/jactionlint.yaml の required-checks も揃える
+jobs:
+  pr-title:
+    name: pr-title
+    permissions:
+      contents: read
+    uses: dope-corp/.github/.github/workflows/reusable-pr-title.yaml@a08b4b3261b8b80b690b7e1645899e4cd40f513d # v2.4.0
+    with:
+      # renovate: depName=jdx/mise
+      mise-version: 2026.12.4

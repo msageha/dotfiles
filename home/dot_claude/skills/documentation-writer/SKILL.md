@@ -21,7 +21,7 @@ Before writing, determine:
 4. Scope: What to include and what to exclude.
 5. Context: Is there existing documentation to build on or align with?
 
-Infer whatever is unstated from the request, the existing documentation and the code, and proceed; state the inferred values as assumptions in your report to the user, not in the document. Ask only when the audience or goal can be read in ways that would produce substantially different documents and the sources do not settle it; then ask once, in one message, giving each open item as labelled options with one recommendation and what each choice changes.
+Infer whatever is unstated from the request, the existing documentation and the code, and proceed; state the inferred values as assumptions in your report to the user, not in the document. Ask only when the audience or goal can be read in ways that would produce substantially different documents and the sources do not settle it; then ask once, in one message, giving each open item as labeled options with one recommendation and what each choice changes.
 
 ### Phase 2: Outline
 

@@ -1,32 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended",
-    "helpers:pinGitHubActionDigests"
+    "github>dope-corp/.github:renovate-preset#v2.4.0"
   ],
-  "minimumReleaseAge": "7 days",
-  "gitIgnoredAuthors": ["github-actions[bot]@users.noreply.github.com"],
+  "gitIgnoredAuthors": [
+    "github-actions[bot]@users.noreply.github.com"
+  ],
   "packageRules": [
-    {
-      "description": "major 以外の更新を 1 つの PR にまとめる。major は個別の PR で人手レビューする",
-      "matchUpdateTypes": [
-        "minor",
-        "patch",
-        "pin",
-        "digest",
-        "pinDigest"
-      ],
-      "groupName": "all non-major dependencies",
-      "groupSlug": "all-minor-patch"
-    },
-    {
-      "description": "patch / minor は minimumReleaseAge の経過後、CI green なら自動マージする。major は猶予期間だけでは supply chain 攻撃に備えきれないので人手レビューにする",
-      "matchUpdateTypes": [
-        "patch",
-        "minor"
-      ],
-      "automerge": true
-    },
     {
       "description": "gcloud はほぼ毎週 major が上がるので、major も non-major と同じグループ PR で自動マージする",
       "matchDepNames": [
@@ -40,12 +20,11 @@
       "automerge": true
     },
     {
-      "description": "op / age / fnox は mise.toml の `# renovate:` 注釈 (regex manager) で更新するので、組み込みの mise manager では無効にして重複 PR を防ぐ (op は公開 GitHub リポジトリが無く、組み込み manager では lookup できない)",
+      "description": "age / fnox は mise.toml の `# renovate:` 注釈 (regex manager) で更新するので、組み込みの mise manager では無効にして重複 PR を防ぐ (op は preset が公開日付きの専用の datasource で更新する)",
       "matchManagers": [
         "mise"
       ],
       "matchDepNames": [
-        "op",
         "age",
         "fnox"
       ],
@@ -100,43 +79,6 @@
     },
     {
       "customType": "regex",
-      "description": "workflow の container.image (digest pin + バージョンコメント) を更新する。組み込みの github-actions manager は digest しか更新せず、バージョンコメントが古いまま残る",
-      "managerFilePatterns": [
-        "/^\\.github/workflows/.+\\.ya?ml$/"
-      ],
-      "matchStrings": [
-        "image:\\s+(?<depName>[a-z0-9./_-]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\s+#\\s+(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
-      ],
-      "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "description": "dprint.json の公式プラグインの WASM URL を更新する。@ 以降の sha256 は release asset (plugin.wasm) の実ハッシュで追従させる",
-      "managerFilePatterns": [
-        "/(^|/)dprint\\.json$/"
-      ],
-      "matchStrings": [
-        "https://plugins\\.dprint\\.dev/(?<depName>[a-z0-9-]+)-(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm(?:@(?<currentDigest>[a-f0-9]{64}))?"
-      ],
-      "datasourceTemplate": "github-release-attachments",
-      "packageNameTemplate": "dprint/dprint-plugin-{{depName}}",
-      "versioningTemplate": "semver"
-    },
-    {
-      "customType": "regex",
-      "description": "dprint.json の g-plane プラグインの WASM URL を更新する (tag の v prefix を含めて照合する)",
-      "managerFilePatterns": [
-        "/(^|/)dprint\\.json$/"
-      ],
-      "matchStrings": [
-        "https://plugins\\.dprint\\.dev/g-plane/(?<depName>[a-z0-9_-]+)-(?<currentValue>v\\d+\\.\\d+\\.\\d+)\\.wasm(?:@(?<currentDigest>[a-f0-9]{64}))?"
-      ],
-      "datasourceTemplate": "github-release-attachments",
-      "packageNameTemplate": "g-plane/{{depName}}",
-      "versioningTemplate": "semver"
-    },
-    {
-      "customType": "regex",
       "description": "Docker のベースイメージを更新する (docker-image-cd / docker workflow の base:、mise.toml の build-<tag> タスク、Dockerfile の ARG BASE_IMAGE)",
       "managerFilePatterns": [
         "/^\\.github/workflows/docker-image-cd\\.yaml$/",
@@ -151,18 +93,6 @@
         "ARG BASE_IMAGE=(?<depName>[a-z0-9./_-]+):(?<currentValue>[\\w.-]+)\\n"
       ],
       "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "description": "pre-commit hook の rev (SHA pin + `# frozen:` コメント) を更新する。組み込みの pre-commit manager は frozen 形式に未対応 (renovate#22567)",
-      "managerFilePatterns": [
-        "/^\\.pre-commit-config\\.yaml$/"
-      ],
-      "matchStrings": [
-        "repo: https://github\\.com/(?<depName>[^\\s]+)\\n\\s+rev: (?<currentDigest>[a-f0-9]{40}) # frozen: (?<currentValue>v[\\d.]+)"
-      ],
-      "datasourceTemplate": "github-tags",
-      "versioningTemplate": "loose"
     },
     {
       "customType": "regex",
