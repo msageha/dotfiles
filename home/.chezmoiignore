@@ -57,8 +57,8 @@
 
 # パッケージマネージャーを Takumi Guard (悪性パッケージを遮断するパッケージレジストリ) に向け、公開直後の版を入れない猶予を
 # 設定する。パッケージマネージャーを入れない構成には展開しない。
-# npm と cargo は設定の場所が OS によらず同じなので、Windows でも Node.js を入れる構成に展開する
-# (unix は skip_cli_tools、Windows は skip_windows_extras。片方しか定義されないため or で拾う)。
+# npm と cargo は設定の場所が OS によらず同じなので、Windows でも展開する
+# (unix は skip_cli_tools、Windows は Node.js を入れるかを決める skip_windows_extras。片方しか定義されないため or で拾う)。
 {{ if or (dig "skip_cli_tools" false .) (dig "skip_windows_extras" false .) }}
 .npmrc
 .cargo
