@@ -52,6 +52,8 @@ OS の設定も書き換わる。
 macOS では Dock のアプリを決まったものだけに並べ直し、Finder やキーボード等の設定を変える。
 Windows では、`skip_windows_extras=false` のときに次を行う。
 OneDrive・Copilot など既定で入る不要なアプリ (一覧は `install/windows/apps.ps1`) をアンインストールし、システムドライブで BitLocker が有効なら全ドライブの BitLocker を無効にする。
+Recall・Click to Do・ペイントとメモ帳の生成 AI をポリシーで無効にし、診断データを最小にして DiagTrack サービスを止め、広告 ID・アクティビティの履歴・おすすめの表示とアプリの自動導入も無効にする (ポリシーは Pro 以上で効き、診断データのオフは Enterprise / Education だけで、Pro では「必須」までになる)。
+あわせて、配信の最適化による他の PC との更新ファイルの送受信、マウスの加速、固定キー等のショートカット、高速スタートアップを無効にし、長いパス (`LongPathsEnabled`) と `sudo` (inline モード) を有効にする (マシン全体の設定は、未設定の値があるときに UAC の確認が 1 回出る)。
 コーディングエージェントが会話の履歴やログを書くディレクトリ (`%USERPROFILE%` 直下の `.claude`・`.codex`・`.gemini`・`.grok`) は、Windows Search の索引から外し、エクスプローラーやスタートメニューの検索に出さない (マシン全体のポリシーに書くので、未設定のときは UAC の確認が出る)。
 別の PC から接続できるよう、リモートデスクトップ (RDP。Home 以外のエディション) と OpenSSH Server (`sshd`) を有効にする (未設定のときは UAC の確認が出る)。
 どちらも受信を許可する Windows Firewall のルールは Domain / Private プロファイルに限るので、接続を受けるネットワークは「プライベート」にしておく。

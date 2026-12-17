@@ -131,6 +131,7 @@ function Set-TaskbarSettings {
 
     Set-RegistryDword $ExplorerAdvancedKey 'TaskbarMn' 0         # Chat アイコンを非表示
     Set-RegistryDword $ExplorerAdvancedKey 'ShowCopilotButton' 0 # Copilot アイコンを非表示
+    Set-RegistryDword "$ExplorerAdvancedKey\TaskbarDeveloperSettings" 'TaskbarEndTask' 1 # 右クリックメニューに「タスクの終了」を表示
 
     Set-RegistryDword $ExplorerAdvancedKey 'IsBatteryPercentageEnabled' 1 # バッテリー残量%を表示
     Set-RegistryDword $ExplorerAdvancedKey 'ShowSecondsInSystemClock' 1   # 時計に秒を表示
@@ -170,6 +171,48 @@ function Set-KeyboardSettings {
     $keyboard = 'HKCU:\Control Panel\Keyboard'
     New-ItemProperty -Path $keyboard -Name 'KeyboardDelay' -Value '0' -PropertyType String -Force | Out-Null  # リピート開始までの時間を最短に
     New-ItemProperty -Path $keyboard -Name 'KeyboardSpeed' -Value '31' -PropertyType String -Force | Out-Null # リピート速度を最速に
+
+    # ゲーム中に Shift の 5 連打・右 Shift の長押し・NumLock の長押しで、固定キー・フィルターキー・切り替えキーの確認が出て操作を奪われないよう、
+    # ショートカットのビット (xxx_HOTKEYACTIVE = 0x4) だけを落とす。機能自体の有効・無効や音などのほかのビットは利用者の設定を残す。
+    # 次のサインインから反映される
+    foreach ($feature in 'StickyKeys', 'Keyboard Response', 'ToggleKeys') {
+        $path = "HKCU:\Control Panel\Accessibility\$feature"
+        $flags = Get-RegistryValueOrNull $path 'Flags'
+        if ($null -eq $flags) { continue }
+        New-ItemProperty -Path $path -Name 'Flags' -Value ([string]([int]$flags -band -bnot 0x4)) -PropertyType String -Force | Out-Null
+    }
+}
+
+function Set-MouseSettings {
+    Write-Step 'マウスの加速 (ポインターの精度を高める) を無効化しています...'
+    # 動かした距離とポインターの移動量を比例させ、ゲームの照準を速さによらず一定にする。次のサインインから反映される
+    $mouse = 'HKCU:\Control Panel\Mouse'
+    foreach ($name in 'MouseSpeed', 'MouseThreshold1', 'MouseThreshold2') {
+        New-ItemProperty -Path $mouse -Name $name -Value '0' -PropertyType String -Force | Out-Null
+    }
+}
+
+function Set-PrivacySettings {
+    Write-Step 'プライバシー (追跡・提案・入力データの収集) の設定を行っています...'
+    $contentDelivery = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+    $searchSettings = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
+    $inputPersonalization = 'HKCU:\Software\Microsoft\InputPersonalization'
+
+    Set-RegistryDword $ExplorerAdvancedKey 'Start_TrackProgs' 0 # アプリの起動の追跡を無効化
+    Set-RegistryDword 'HKCU:\Software\Microsoft\Siuf\Rules' 'NumberOfSIUFInPeriod' 0 # フィードバックを求める通知を出さない
+    Set-RegistryDword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled' 0 # 診断データを使った広告・おすすめを無効化
+    Set-RegistryDword 'HKCU:\Control Panel\International\User Profile' 'HttpAcceptLanguageOptOut' 1 # Web サイトに言語の一覧を渡さない
+    Set-RegistryDword $inputPersonalization 'RestrictImplicitInkCollection' 1 # 手書き・入力の内容から個人用辞書を作らない
+    Set-RegistryDword $inputPersonalization 'RestrictImplicitTextCollection' 1
+
+    Set-RegistryDword $contentDelivery 'SilentInstalledAppsEnabled' 0 # おすすめのアプリを自動で入れない (apps.ps1 で消したアプリが戻らないように)
+    Set-RegistryDword $contentDelivery 'SoftLandingEnabled' 0         # ヒントと提案の通知を無効化
+    foreach ($id in '338393', '353694', '353696') {                   # 設定アプリのおすすめのコンテンツを無効化
+        Set-RegistryDword $contentDelivery "SubscribedContent-${id}Enabled" 0
+    }
+
+    Set-RegistryDword $searchSettings 'IsDynamicSearchBoxEnabled' 0   # 検索のハイライト (Web から取る話題の表示) を無効化
+    Set-RegistryDword $searchSettings 'IsDeviceSearchHistoryEnabled' 0 # このデバイスの検索履歴を残さない
 }
 
 function Enable-DeveloperMode {
@@ -298,6 +341,67 @@ function Set-SearchIndexExclusions {
     }
 }
 
+function Set-MachineSettings {
+    # マシン全体 (HKLM) の AI 機能・テレメトリー・通信・開発向けの設定。Policies 配下は Pro 以上が読むポリシーで、Home では効かないことがある。
+    # 書き込みに昇格が要るので、毎回 UAC ダイアログを出さないよう、未設定の値があるときだけまとめて 1 回昇格する
+    $policies = 'HKLM:\SOFTWARE\Policies\Microsoft'
+    $dwords = @(
+        # Recall (Copilot+ PC のみ) の機能を消し、スナップショットを保存しない
+        @{ Path = "$policies\Windows\WindowsAI"; Name = 'AllowRecallEnablement'; Value = 0 }
+        @{ Path = "$policies\Windows\WindowsAI"; Name = 'DisableAIDataAnalysis'; Value = 1 }
+        @{ Path = "$policies\Windows\WindowsAI"; Name = 'DisableClickToDo'; Value = 1 }
+        # ペイント・メモ帳は apps.ps1 で消すが、Store から入れ直したときも生成 AI の機能を出さない
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; Name = 'DisableCocreator'; Value = 1 }
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; Name = 'DisableGenerativeFill'; Value = 1 }
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; Name = 'DisableImageCreator'; Value = 1 }
+        @{ Path = 'HKLM:\SOFTWARE\Policies\WindowsNotepad'; Name = 'DisableAIFeatures'; Value = 1 }
+
+        # 診断データを最小にする。0 (オフ) は Enterprise / Education だけが受け付け、Pro は 1 (必須) として扱う
+        @{ Path = "$policies\Windows\DataCollection"; Name = 'AllowTelemetry'; Value = 0 }
+        @{ Path = "$policies\Windows\DataCollection"; Name = 'LimitDiagnosticLogCollection'; Value = 1 }
+        @{ Path = "$policies\Windows\DataCollection"; Name = 'LimitDumpCollection'; Value = 1 }
+        @{ Path = "$policies\Windows\DataCollection"; Name = 'DoNotShowFeedbackNotifications'; Value = 1 }
+        # CEIP をオフにすると、Application Telemetry と Inventory Collector もポリシーによらずオフになる
+        @{ Path = "$policies\SQMClient\Windows"; Name = 'CEIPEnable'; Value = 0 }
+        @{ Path = "$policies\Windows\Windows Error Reporting"; Name = 'Disabled'; Value = 1 }
+        @{ Path = "$policies\Windows\AdvertisingInfo"; Name = 'DisabledByGroupPolicy'; Value = 1 }
+        # アクティビティの履歴を記録・送信しない
+        @{ Path = "$policies\Windows\System"; Name = 'EnableActivityFeed'; Value = 0 }
+        @{ Path = "$policies\Windows\System"; Name = 'PublishUserActivities'; Value = 0 }
+        @{ Path = "$policies\Windows\System"; Name = 'UploadUserActivities'; Value = 0 }
+
+        # 配信の最適化で更新ファイルを他の PC (既定では同じ LAN の PC) と送受信せず、Microsoft のサーバーからだけ取る (0 = HTTP のみ)
+        @{ Path = "$policies\Windows\DeliveryOptimization"; Name = 'DODownloadMode'; Value = 0 }
+        # MMCSS が低優先度のタスクに確保する CPU を 20% から下限の 10% にし、MMCSS に登録したスレッド (音声・ゲーム等) に回す (10 未満は 20 に戻される)
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Name = 'SystemResponsiveness'; Value = 10 }
+
+        # 260 文字を超えるパスを扱う (longPathAware を宣言したアプリだけに効き、再起動で全体に反映される)
+        @{ Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Name = 'LongPathsEnabled'; Value = 1 }
+        # sudo (24H2 以降) を同じウィンドウで昇格する inline モードで有効化する (3 = normal)
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo'; Name = 'Enabled'; Value = 3 }
+        # 高速スタートアップを無効にし、シャットダウンのたびにカーネルとドライバーを初期化し直す
+        @{ Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'; Name = 'HiberbootEnabled'; Value = 0 }
+    )
+
+    $commands = @($dwords | Where-Object { (Get-RegistryValueOrNull $_.Path $_.Name) -ne $_.Value } | ForEach-Object {
+            "if (-not (Test-Path '$($_.Path)')) { New-Item -Path '$($_.Path)' -Force | Out-Null }; " +
+            "New-ItemProperty -Path '$($_.Path)' -Name '$($_.Name)' -Value $($_.Value) -PropertyType DWord -Force | Out-Null"
+        })
+    # DiagTrack (Connected User Experiences and Telemetry) は診断データを送るサービスで、ポリシーで最小にしても動き続ける
+    $diagTrack = Get-Service DiagTrack -ErrorAction SilentlyContinue
+    if ($diagTrack -and ($diagTrack.StartType -ne 'Disabled' -or $diagTrack.Status -ne 'Stopped')) {
+        $commands += 'Stop-Service DiagTrack -Force; Set-Service DiagTrack -StartupType Disabled'
+    }
+    if ($commands.Count -eq 0) {
+        Write-Step 'AI 機能・テレメトリー・マシン全体の設定は既に適用済みのため、スキップします。'
+        return
+    }
+
+    if (Invoke-AsAdministrator ($commands -join '; ') 'AI 機能・テレメトリーの無効化とマシン全体の設定') {
+        Write-Step 'AI 機能・テレメトリーの無効化とマシン全体の設定を適用しました (一部は再起動後に反映されます)。'
+    }
+}
+
 function Set-StartMenuSettings {
     Write-Step 'スタートメニューの設定を行っています...'
     $start = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start'
@@ -326,6 +430,9 @@ function Main {
     Set-PowerSettings
     Set-ClipboardSettings
     Set-KeyboardSettings
+    Set-MouseSettings
+    Set-PrivacySettings
+    Set-MachineSettings
     Enable-DeveloperMode
     Enable-RemoteDesktop
     Enable-SshServer
