@@ -131,6 +131,7 @@ function Set-TaskbarSettings {
 
     Set-RegistryDword $ExplorerAdvancedKey 'TaskbarMn' 0         # Chat アイコンを非表示
     Set-RegistryDword $ExplorerAdvancedKey 'ShowCopilotButton' 0 # Copilot アイコンを非表示
+    Set-RegistryDword "$ExplorerAdvancedKey\TaskbarDeveloperSettings" 'TaskbarEndTask' 1 # 右クリックメニューに「タスクの終了」を表示
 
     Set-RegistryDword $ExplorerAdvancedKey 'IsBatteryPercentageEnabled' 1 # バッテリー残量%を表示
     Set-RegistryDword $ExplorerAdvancedKey 'ShowSecondsInSystemClock' 1   # 時計に秒を表示
@@ -170,21 +171,50 @@ function Set-KeyboardSettings {
     $keyboard = 'HKCU:\Control Panel\Keyboard'
     New-ItemProperty -Path $keyboard -Name 'KeyboardDelay' -Value '0' -PropertyType String -Force | Out-Null  # リピート開始までの時間を最短に
     New-ItemProperty -Path $keyboard -Name 'KeyboardSpeed' -Value '31' -PropertyType String -Force | Out-Null # リピート速度を最速に
+
+    # ゲーム中に Shift の 5 連打・右 Shift の長押し・NumLock の長押しで、固定キー・フィルターキー・切り替えキーの確認が出て操作を奪われないよう、
+    # ショートカットのビット (xxx_HOTKEYACTIVE = 0x4) だけを落とす。機能自体の有効・無効や音などのほかのビットは利用者の設定を残す。
+    # 次のサインインから反映される
+    foreach ($feature in 'StickyKeys', 'Keyboard Response', 'ToggleKeys') {
+        $path = "HKCU:\Control Panel\Accessibility\$feature"
+        $flags = Get-RegistryValueOrNull $path 'Flags'
+        if ($null -eq $flags) { continue }
+        New-ItemProperty -Path $path -Name 'Flags' -Value ([string]([int]$flags -band -bnot 0x4)) -PropertyType String -Force | Out-Null
+    }
 }
 
-function Enable-DeveloperMode {
-    # 開発者モードではシンボリックリンクの作成に管理者権限が要らなくなる。
-    # HKLM への書き込みに昇格が要るため、毎回 UAC ダイアログを出さないよう未設定のときだけ昇格する。
-    $path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
-    if ((Get-RegistryValueOrNull $path 'AllowDevelopmentWithoutDevLicense') -eq 1) {
-        Write-Step '開発者モードは既に有効なため、スキップします。'
-        return
+function Set-MouseSettings {
+    Write-Step 'マウスの加速 (ポインターの精度を高める) を無効化しています...'
+    # 動かした距離とポインターの移動量を、動かす速さによらず比例させる (Raw Input で読むゲームには元から効かない)。次のサインインから反映される
+    $mouse = 'HKCU:\Control Panel\Mouse'
+    foreach ($name in 'MouseSpeed', 'MouseThreshold1', 'MouseThreshold2') {
+        New-ItemProperty -Path $mouse -Name $name -Value '0' -PropertyType String -Force | Out-Null
+    }
+}
+
+function Set-PrivacySettings {
+    Write-Step 'プライバシー (追跡・提案・入力データの収集) の設定を行っています...'
+    $contentDelivery = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+    $searchSettings = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
+    $inputPersonalization = 'HKCU:\Software\Microsoft\InputPersonalization'
+    $siufRules = 'HKCU:\Software\Microsoft\Siuf\Rules'
+
+    Set-RegistryDword $ExplorerAdvancedKey 'Start_TrackProgs' 0 # アプリの起動の追跡を無効化
+    Set-RegistryDword $siufRules 'NumberOfSIUFInPeriod' 0 # フィードバックを求める通知を出さない (2 値とも 0 で「表示しない」)
+    Set-RegistryDword $siufRules 'PeriodInNanoSeconds' 0
+    Set-RegistryDword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled' 0 # 診断データを使った広告・おすすめを無効化
+    Set-RegistryDword 'HKCU:\Control Panel\International\User Profile' 'HttpAcceptLanguageOptOut' 1 # Web サイトに言語の一覧を渡さない
+    Set-RegistryDword $inputPersonalization 'RestrictImplicitInkCollection' 1 # 手書き・入力の内容から個人用辞書を作らない
+    Set-RegistryDword $inputPersonalization 'RestrictImplicitTextCollection' 1
+
+    Set-RegistryDword $contentDelivery 'SilentInstalledAppsEnabled' 0 # おすすめのアプリを自動で入れない (apps.ps1 で消したアプリが戻らないように)
+    Set-RegistryDword $contentDelivery 'SoftLandingEnabled' 0         # ヒントと提案の通知を無効化
+    foreach ($id in '338393', '353694', '353696') {                   # 設定アプリのおすすめのコンテンツを無効化
+        Set-RegistryDword $contentDelivery "SubscribedContent-${id}Enabled" 0
     }
 
-    $command = "if (-not (Test-Path '$path')) { New-Item -Path '$path' -Force | Out-Null }; New-ItemProperty -Path '$path' -Name AllowDevelopmentWithoutDevLicense -Value 1 -PropertyType DWord -Force | Out-Null"
-    if (Invoke-AsAdministrator $command '開発者モードの有効化') {
-        Write-Step '開発者モードを有効化しました。'
-    }
+    Set-RegistryDword $searchSettings 'IsDynamicSearchBoxEnabled' 0   # 検索のハイライト (Web から取る話題の表示) を無効化
+    Set-RegistryDword $searchSettings 'IsDeviceSearchHistoryEnabled' 0 # このデバイスの検索履歴を残さない
 }
 
 function Enable-RemoteDesktop {
@@ -298,6 +328,75 @@ function Set-SearchIndexExclusions {
     }
 }
 
+function Set-MachineSettings {
+    # Policies 配下は Pro 以上が読むポリシーで、Home では効かないことがある。
+    # HKLM への書き込みに昇格が要るので、毎回 UAC ダイアログを出さないよう、未設定の値があるときだけまとめて 1 回昇格する
+    $policies = 'HKLM:\SOFTWARE\Policies\Microsoft'
+    $dwords = @(
+        # Recall (Copilot+ PC のみ) の機能を消し、スナップショットを保存しない (保存済みのスナップショットも消える)
+        @{ Path = "$policies\Windows\WindowsAI"; Name = 'AllowRecallEnablement'; Value = 0 }
+        @{ Path = "$policies\Windows\WindowsAI"; Name = 'DisableAIDataAnalysis'; Value = 1 }
+        @{ Path = "$policies\Windows\WindowsAI"; Name = 'DisableClickToDo'; Value = 1 }
+        # ペイント・メモ帳は apps.ps1 で消すが、Store から入れ直したときも生成 AI の機能を出さない
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; Name = 'DisableCocreator'; Value = 1 }
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; Name = 'DisableGenerativeFill'; Value = 1 }
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; Name = 'DisableImageCreator'; Value = 1 }
+        @{ Path = 'HKLM:\SOFTWARE\Policies\WindowsNotepad'; Name = 'DisableAIFeatures'; Value = 1 }
+
+        # 診断データを最小にする。0 (オフ) は Enterprise / Education だけが受け付け、Pro は 1 (必須) として扱う。
+        # optional の診断データを送らない前提になるので、それを送るときだけ効く LimitDiagnosticLogCollection・LimitDumpCollection は要らない
+        @{ Path = "$policies\Windows\DataCollection"; Name = 'AllowTelemetry'; Value = 0 }
+        @{ Path = "$policies\Windows\DataCollection"; Name = 'DoNotShowFeedbackNotifications'; Value = 1 }
+        # CEIP をオフにすると、Application Telemetry と Inventory Collector もポリシーによらずオフになる
+        @{ Path = "$policies\SQMClient\Windows"; Name = 'CEIPEnable'; Value = 0 }
+        @{ Path = "$policies\Windows\Windows Error Reporting"; Name = 'Disabled'; Value = 1 }
+        @{ Path = "$policies\Windows\AdvertisingInfo"; Name = 'DisabledByGroupPolicy'; Value = 1 }
+        # アクティビティの履歴を記録・送信しない
+        @{ Path = "$policies\Windows\System"; Name = 'EnableActivityFeed'; Value = 0 }
+        @{ Path = "$policies\Windows\System"; Name = 'PublishUserActivities'; Value = 0 }
+        @{ Path = "$policies\Windows\System"; Name = 'UploadUserActivities'; Value = 0 }
+
+        # 配信の最適化で更新ファイルを他の PC (既定では同じ LAN の PC) と送受信しない (0 = HTTP のみ)
+        @{ Path = "$policies\Windows\DeliveryOptimization"; Name = 'DODownloadMode'; Value = 0 }
+
+        # 開発者モードを有効にし、シンボリックリンクを管理者権限なしで作れるようにする
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'; Name = 'AllowDevelopmentWithoutDevLicense'; Value = 1 }
+        # 260 文字を超えるパスを扱う (longPathAware を宣言したアプリだけに効き、再起動で全体に反映される)
+        @{ Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Name = 'LongPathsEnabled'; Value = 1 }
+        # sudo (24H2 以降) を同じウィンドウで昇格する inline モードで有効化する (3 = normal)
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo'; Name = 'Enabled'; Value = 3 }
+        # 高速スタートアップを無効にし、シャットダウンのたびにカーネルとドライバーを初期化し直す
+        @{ Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'; Name = 'HiberbootEnabled'; Value = 0 }
+    )
+
+    # 値ごとにコマンドを組むとコマンドラインの上限 (32,767 文字) に早く届くので、昇格先には値の一覧を渡して 1 つのループで書く
+    $missing = @($dwords | Where-Object { (Get-RegistryValueOrNull $_.Path $_.Name) -ne $_.Value } | ForEach-Object {
+            "@{ Path = '$($_.Path)'; Name = '$($_.Name)'; Value = $($_.Value) }"
+        })
+    $commands = @()
+    if ($missing.Count -gt 0) {
+        $commands += "foreach (`$dword in @($($missing -join ', '))) { try { " +
+            "if (-not (Test-Path `$dword.Path)) { New-Item -Path `$dword.Path -Force | Out-Null }; " +
+            'New-ItemProperty -Path $dword.Path -Name $dword.Name -Value $dword.Value -PropertyType DWord -Force | Out-Null ' +
+            '} catch { $failures += $_ } }'
+    }
+    # DiagTrack (Connected User Experiences and Telemetry) は診断データを送るサービスで、ポリシーで最小にしても動き続ける
+    $diagTrack = Get-Service DiagTrack -ErrorAction SilentlyContinue
+    if ($diagTrack -and ($diagTrack.StartType -ne 'Disabled' -or $diagTrack.Status -ne 'Stopped')) {
+        $commands += 'try { Stop-Service DiagTrack -Force; Set-Service DiagTrack -StartupType Disabled } catch { $failures += $_ }'
+    }
+    if ($commands.Count -eq 0) {
+        Write-Step 'AI 機能・テレメトリー・マシン全体の設定は既に適用済みのため、スキップします。'
+        return
+    }
+
+    # 1 つの失敗で残り (開発者モード等の無関係な設定) を止めないよう、全てを試してから失敗を throw で返す
+    $command = '$failures = @(); ' + ($commands -join '; ') + "; if (`$failures) { throw (`$failures -join `"``n`") }"
+    if (Invoke-AsAdministrator $command 'AI 機能・テレメトリーの無効化とマシン全体の設定') {
+        Write-Step 'AI 機能・テレメトリーの無効化とマシン全体の設定を適用しました (一部は再起動後に反映されます)。'
+    }
+}
+
 function Set-StartMenuSettings {
     Write-Step 'スタートメニューの設定を行っています...'
     $start = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start'
@@ -326,7 +425,9 @@ function Main {
     Set-PowerSettings
     Set-ClipboardSettings
     Set-KeyboardSettings
-    Enable-DeveloperMode
+    Set-MouseSettings
+    Set-PrivacySettings
+    Set-MachineSettings
     Enable-RemoteDesktop
     Enable-SshServer
     Disable-BitLockerProtection
