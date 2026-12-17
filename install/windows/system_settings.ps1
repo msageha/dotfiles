@@ -185,7 +185,7 @@ function Set-KeyboardSettings {
 
 function Set-MouseSettings {
     Write-Step 'マウスの加速 (ポインターの精度を高める) を無効化しています...'
-    # 動かした距離とポインターの移動量を比例させ、ゲームの照準を速さによらず一定にする。次のサインインから反映される
+    # 動かした距離とポインターの移動量を、動かす速さによらず比例させる (Raw Input で読むゲームには元から効かない)。次のサインインから反映される
     $mouse = 'HKCU:\Control Panel\Mouse'
     foreach ($name in 'MouseSpeed', 'MouseThreshold1', 'MouseThreshold2') {
         New-ItemProperty -Path $mouse -Name $name -Value '0' -PropertyType String -Force | Out-Null
@@ -197,9 +197,11 @@ function Set-PrivacySettings {
     $contentDelivery = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
     $searchSettings = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
     $inputPersonalization = 'HKCU:\Software\Microsoft\InputPersonalization'
+    $siufRules = 'HKCU:\Software\Microsoft\Siuf\Rules'
 
     Set-RegistryDword $ExplorerAdvancedKey 'Start_TrackProgs' 0 # アプリの起動の追跡を無効化
-    Set-RegistryDword 'HKCU:\Software\Microsoft\Siuf\Rules' 'NumberOfSIUFInPeriod' 0 # フィードバックを求める通知を出さない
+    Set-RegistryDword $siufRules 'NumberOfSIUFInPeriod' 0 # フィードバックを求める通知を出さない (2 値とも 0 で「表示しない」)
+    Set-RegistryDword $siufRules 'PeriodInNanoSeconds' 0
     Set-RegistryDword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled' 0 # 診断データを使った広告・おすすめを無効化
     Set-RegistryDword 'HKCU:\Control Panel\International\User Profile' 'HttpAcceptLanguageOptOut' 1 # Web サイトに言語の一覧を渡さない
     Set-RegistryDword $inputPersonalization 'RestrictImplicitInkCollection' 1 # 手書き・入力の内容から個人用辞書を作らない
@@ -213,21 +215,6 @@ function Set-PrivacySettings {
 
     Set-RegistryDword $searchSettings 'IsDynamicSearchBoxEnabled' 0   # 検索のハイライト (Web から取る話題の表示) を無効化
     Set-RegistryDword $searchSettings 'IsDeviceSearchHistoryEnabled' 0 # このデバイスの検索履歴を残さない
-}
-
-function Enable-DeveloperMode {
-    # 開発者モードではシンボリックリンクの作成に管理者権限が要らなくなる。
-    # HKLM への書き込みに昇格が要るため、毎回 UAC ダイアログを出さないよう未設定のときだけ昇格する。
-    $path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
-    if ((Get-RegistryValueOrNull $path 'AllowDevelopmentWithoutDevLicense') -eq 1) {
-        Write-Step '開発者モードは既に有効なため、スキップします。'
-        return
-    }
-
-    $command = "if (-not (Test-Path '$path')) { New-Item -Path '$path' -Force | Out-Null }; New-ItemProperty -Path '$path' -Name AllowDevelopmentWithoutDevLicense -Value 1 -PropertyType DWord -Force | Out-Null"
-    if (Invoke-AsAdministrator $command '開発者モードの有効化') {
-        Write-Step '開発者モードを有効化しました。'
-    }
 }
 
 function Enable-RemoteDesktop {
@@ -342,11 +329,11 @@ function Set-SearchIndexExclusions {
 }
 
 function Set-MachineSettings {
-    # マシン全体 (HKLM) の AI 機能・テレメトリー・通信・開発向けの設定。Policies 配下は Pro 以上が読むポリシーで、Home では効かないことがある。
-    # 書き込みに昇格が要るので、毎回 UAC ダイアログを出さないよう、未設定の値があるときだけまとめて 1 回昇格する
+    # Policies 配下は Pro 以上が読むポリシーで、Home では効かないことがある。
+    # HKLM への書き込みに昇格が要るので、毎回 UAC ダイアログを出さないよう、未設定の値があるときだけまとめて 1 回昇格する
     $policies = 'HKLM:\SOFTWARE\Policies\Microsoft'
     $dwords = @(
-        # Recall (Copilot+ PC のみ) の機能を消し、スナップショットを保存しない
+        # Recall (Copilot+ PC のみ) の機能を消し、スナップショットを保存しない (保存済みのスナップショットも消える)
         @{ Path = "$policies\Windows\WindowsAI"; Name = 'AllowRecallEnablement'; Value = 0 }
         @{ Path = "$policies\Windows\WindowsAI"; Name = 'DisableAIDataAnalysis'; Value = 1 }
         @{ Path = "$policies\Windows\WindowsAI"; Name = 'DisableClickToDo'; Value = 1 }
@@ -356,10 +343,9 @@ function Set-MachineSettings {
         @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; Name = 'DisableImageCreator'; Value = 1 }
         @{ Path = 'HKLM:\SOFTWARE\Policies\WindowsNotepad'; Name = 'DisableAIFeatures'; Value = 1 }
 
-        # 診断データを最小にする。0 (オフ) は Enterprise / Education だけが受け付け、Pro は 1 (必須) として扱う
+        # 診断データを最小にする。0 (オフ) は Enterprise / Education だけが受け付け、Pro は 1 (必須) として扱う。
+        # optional の診断データを送らない前提になるので、それを送るときだけ効く LimitDiagnosticLogCollection・LimitDumpCollection は要らない
         @{ Path = "$policies\Windows\DataCollection"; Name = 'AllowTelemetry'; Value = 0 }
-        @{ Path = "$policies\Windows\DataCollection"; Name = 'LimitDiagnosticLogCollection'; Value = 1 }
-        @{ Path = "$policies\Windows\DataCollection"; Name = 'LimitDumpCollection'; Value = 1 }
         @{ Path = "$policies\Windows\DataCollection"; Name = 'DoNotShowFeedbackNotifications'; Value = 1 }
         # CEIP をオフにすると、Application Telemetry と Inventory Collector もポリシーによらずオフになる
         @{ Path = "$policies\SQMClient\Windows"; Name = 'CEIPEnable'; Value = 0 }
@@ -370,11 +356,11 @@ function Set-MachineSettings {
         @{ Path = "$policies\Windows\System"; Name = 'PublishUserActivities'; Value = 0 }
         @{ Path = "$policies\Windows\System"; Name = 'UploadUserActivities'; Value = 0 }
 
-        # 配信の最適化で更新ファイルを他の PC (既定では同じ LAN の PC) と送受信せず、Microsoft のサーバーからだけ取る (0 = HTTP のみ)
+        # 配信の最適化で更新ファイルを他の PC (既定では同じ LAN の PC) と送受信しない (0 = HTTP のみ)
         @{ Path = "$policies\Windows\DeliveryOptimization"; Name = 'DODownloadMode'; Value = 0 }
-        # MMCSS が低優先度のタスクに確保する CPU を 20% から下限の 10% にし、MMCSS に登録したスレッド (音声・ゲーム等) に回す (10 未満は 20 に戻される)
-        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Name = 'SystemResponsiveness'; Value = 10 }
 
+        # 開発者モードを有効にし、シンボリックリンクを管理者権限なしで作れるようにする
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'; Name = 'AllowDevelopmentWithoutDevLicense'; Value = 1 }
         # 260 文字を超えるパスを扱う (longPathAware を宣言したアプリだけに効き、再起動で全体に反映される)
         @{ Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Name = 'LongPathsEnabled'; Value = 1 }
         # sudo (24H2 以降) を同じウィンドウで昇格する inline モードで有効化する (3 = normal)
@@ -383,21 +369,30 @@ function Set-MachineSettings {
         @{ Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'; Name = 'HiberbootEnabled'; Value = 0 }
     )
 
-    $commands = @($dwords | Where-Object { (Get-RegistryValueOrNull $_.Path $_.Name) -ne $_.Value } | ForEach-Object {
-            "if (-not (Test-Path '$($_.Path)')) { New-Item -Path '$($_.Path)' -Force | Out-Null }; " +
-            "New-ItemProperty -Path '$($_.Path)' -Name '$($_.Name)' -Value $($_.Value) -PropertyType DWord -Force | Out-Null"
+    # 値ごとにコマンドを組むとコマンドラインの上限 (32,767 文字) に早く届くので、昇格先には値の一覧を渡して 1 つのループで書く
+    $missing = @($dwords | Where-Object { (Get-RegistryValueOrNull $_.Path $_.Name) -ne $_.Value } | ForEach-Object {
+            "@{ Path = '$($_.Path)'; Name = '$($_.Name)'; Value = $($_.Value) }"
         })
+    $commands = @()
+    if ($missing.Count -gt 0) {
+        $commands += "foreach (`$dword in @($($missing -join ', '))) { try { " +
+            "if (-not (Test-Path `$dword.Path)) { New-Item -Path `$dword.Path -Force | Out-Null }; " +
+            'New-ItemProperty -Path $dword.Path -Name $dword.Name -Value $dword.Value -PropertyType DWord -Force | Out-Null ' +
+            '} catch { $failures += $_ } }'
+    }
     # DiagTrack (Connected User Experiences and Telemetry) は診断データを送るサービスで、ポリシーで最小にしても動き続ける
     $diagTrack = Get-Service DiagTrack -ErrorAction SilentlyContinue
     if ($diagTrack -and ($diagTrack.StartType -ne 'Disabled' -or $diagTrack.Status -ne 'Stopped')) {
-        $commands += 'Stop-Service DiagTrack -Force; Set-Service DiagTrack -StartupType Disabled'
+        $commands += 'try { Stop-Service DiagTrack -Force; Set-Service DiagTrack -StartupType Disabled } catch { $failures += $_ }'
     }
     if ($commands.Count -eq 0) {
         Write-Step 'AI 機能・テレメトリー・マシン全体の設定は既に適用済みのため、スキップします。'
         return
     }
 
-    if (Invoke-AsAdministrator ($commands -join '; ') 'AI 機能・テレメトリーの無効化とマシン全体の設定') {
+    # 1 つの失敗で残り (開発者モード等の無関係な設定) を止めないよう、全てを試してから失敗を throw で返す
+    $command = '$failures = @(); ' + ($commands -join '; ') + "; if (`$failures) { throw (`$failures -join `"``n`") }"
+    if (Invoke-AsAdministrator $command 'AI 機能・テレメトリーの無効化とマシン全体の設定') {
         Write-Step 'AI 機能・テレメトリーの無効化とマシン全体の設定を適用しました (一部は再起動後に反映されます)。'
     }
 }
@@ -433,7 +428,6 @@ function Main {
     Set-MouseSettings
     Set-PrivacySettings
     Set-MachineSettings
-    Enable-DeveloperMode
     Enable-RemoteDesktop
     Enable-SshServer
     Disable-BitLockerProtection
