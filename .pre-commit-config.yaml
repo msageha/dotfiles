@@ -129,7 +129,7 @@ repos:
         # additional_dependencies が引く依存も公開から 7 日たった版に限る。npm の min-release-age は npm 11.10 以上でしか効かず、
         # language_version が無いと prek は手元や runner に既にある Node.js とその npm を使うので、npm 11.10 以上を同梱する版を指定する
         # renovate: depName=node
-        language_version: "26.14.0"
+        language_version: "26.15.0"
         # prek は依存を npm install -g で入れ、global mode ではプロジェクトの .npmrc を読まないので、環境変数で渡す
         env:
           npm_config_min_release_age: "7"
