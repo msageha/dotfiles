@@ -1,23 +1,15 @@
 #!/usr/bin/env fish
 
-function install_fisher
-    echo (set_color blue)"Installing Fisher..."(set_color normal)
-    curl -fsL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
-    and fisher install jorgebucaran/fisher
-end
-
-function update_fisher
-    echo (set_color blue)"Updating Fisher..."(set_color normal)
-    fisher update
-end
-
 function main
     if not type -q fisher
-        install_fisher
-        or return
+        echo (set_color blue)"Installing Fisher..."(set_color normal)
+        # fish_plugins に fisher 自身も載っているので、関数を読み込めば次の fisher update が fisher ごと入れる。
+        # fisher install も fish_plugins の全プラグインを取得するため、併用すると取得が 2 回になる
+        curl -fsL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
     end
 
-    update_fisher
+    echo (set_color blue)"Updating Fisher plugins..."(set_color normal)
+    fisher update
     set -l update_status $status
 
     fish_update_completions
