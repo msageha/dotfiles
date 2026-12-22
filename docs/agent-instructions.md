@@ -92,7 +92,7 @@
 - Antigravity は rule ファイルの中の `@<file>` を file への参照として扱う。
   Antigravity が rule として読む本文 (共通規約・`.chezmoitemplates/gemini/instructions.md`・rule の一覧に出る `dot_claude/rules/*.md` の見出しと `paths`・repo 直下の `AGENTS.md`) には、`@` に path を続けた記述を書かない。
 - サブエージェントの `agent.md` の `tools` は、公式 docs の表で既定値が `[]` (空のときに使える tool は未記載) なので、各 wrapper で列挙する。
-  提供されなくなった tool の名前は、書いてもエラーにならずに外れる (agy 1.6.2 で確認。`find_by_name` / `grep_search` / `list_dir` / `read_url_content` が当たり、ファイルの検索と URL の取得は `run_command` で行う)。公式 docs は未対応の tool 名で subagent が hang しうるとも警告しているので、agy を更新したら、`agy --agent <name> -p "List the exact names of the tools declared to you."` の答えを `tools` と照合する。
+  提供されなくなった tool の名前は、書いてもエラーにならずに外れる (agy 1.6.2 で確認。`find_by_name` / `grep_search` / `list_dir` / `read_url_content` が当たり、ファイルの検索と URL の取得は `run_command` で行う)。公式 docs は未対応の tool 名で subagent が hang しうるとも警告しているので、agy を更新したら、`agy --agent <name> -p "List the exact names of the tools declared to you."` の答えに `tools` の名前がすべて含まれるかを確かめる (agy が既定で渡す `manage_task` や MCP 用の tool も答えに出る)。
 
 ## Grok
 
