@@ -12,9 +12,9 @@
     # .chezmoiremove に載っていない残骸。fish はコマンド名と同名の functions/<name>.fish を
     # 呼び出し時に autoload するため、旧ファイルに残った同名関数が現行の定義を上書きする
     local fisher_files
-    # fisher は ~/ 始まりで記録するので、chezmoi unmanaged の既定 (home 相対) に揃える。
-    # 記録が無い (fisher 未導入) ときは string match の不一致で fish が exit 1 になるため、空集合として扱う
-    fisher_files="$(fish -c 'for v in (set -Un | string match "_fisher_*_files"); string replace -r "^~/" "" -- $$v; end; true' 2>/dev/null)"
+    # fisher は URL encode した path を file=~/<path> の形で記録するので、chezmoi unmanaged の既定 (home 相対) に揃える。
+    # 記録が無い (fisher 未導入) ときは fish が exit 1 になるため、空集合として扱う
+    fisher_files="$(fish -c 'string match -ar "(?<=file=~/)\S+" <$__fish_config_dir/fisher_records | string unescape --style=url; true' 2>/dev/null)"
     run chezmoi --source "$PWD" unmanaged "$HOME/.config/fish/functions"
     [ "$status" -eq 0 ]
     local stale=()
