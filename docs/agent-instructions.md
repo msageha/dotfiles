@@ -71,7 +71,7 @@
 - `codex-private` (`claude-private` と同じ場所に定義する) は、`CODEX_HOME=~/.codex-private` で Codex を個人アカウント用に起動する。ログイン (`auth.json`) は `CODEX_HOME` ごとに分かれる。
   `~/.codex-private/` の `AGENTS.md`・`agents`・`rules` は `~/.codex` への symlink で、`config.toml` は `~/.codex/config.toml` と同じ template で描画する。user の skill は `CODEX_HOME` によらず `~/.agents/skills` から読まれる。
   fugu の profile と、その鍵を持つ `.env` は会社の Sakana API 用なので置かない。
-  アカウントごとに使えるモデルが異なるので、既定のモデルは `.chezmoidata.toml` の `[codex] model` (`~/.codex`) と `private_model` (`~/.codex-private`) で分ける。
+  アカウントごとに使えるモデルが異なることがあるので、既定のモデルは `.chezmoidata.toml` の `[codex] model` (`~/.codex`) と `private_model` (`~/.codex-private`) で分ける。
   会社の ChatGPT ワークスペースが配る requirements (`~/.codex/cloud-config-bundle-cache.json`) は `approval_policy = "never"` を許さないので、`~/.codex` の session は `on-request` で動く。
 - custom agent は `dot_codex/agents/*.toml.tmpl`。model は `.chezmoidata.toml` の `[codex] subagent_model` を参照する。
   custom agent のファイルは親の `sandbox_mode`・`approval_policy`・`model_provider`・`mcp_servers` を上書きできず、子は親の設定を継承するので ([公式 subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents))、これらは書かない。
