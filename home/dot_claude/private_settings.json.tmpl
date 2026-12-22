@@ -27,10 +27,6 @@
     "DISABLE_AUTOUPDATER": "1",
     "DISABLE_AUTO_COMPACT": "1",
     "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
-{{- /* 2.1.354 より前の Claude Code は alias の opus / sonnet を 5.5 に解決するので、5.6 に固定する (.coding_agents.claude が 2.1.354 以降になれば外せる)。
-       alias を使う agents/*.md に ID を直接書くと、alias を fugu のモデルに向ける claude-fugu でも Claude の ID が使われる */}}
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-6",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-6",
 {{- if dig "apiKeys" "sonatypeGuide" "" . }}
     "SONATYPE_GUIDE_TOKEN": "{{ dig "apiKeys" "sonatypeGuide" "" . }}",
 {{- end }}
