@@ -32,4 +32,4 @@ jobs:
     uses: msageha/.github/.github/workflows/reusable-pr-title.yaml@7b4ef414acedce5132c3972ed5aa826192bd0758 # v1.0.1
     with:
       # renovate: depName=jdx/mise
-      mise-version: 2026.12.4
+      mise-version: 2026.12.9
