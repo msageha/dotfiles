@@ -1,6 +1,6 @@
 ---
 name: review
-description: "Reviews code changes (uncommitted changes, the branch's diff against its base, or a PR) and reports the findings. Use when the user asks for a code review (「レビューして」「この PR を見て」「差分を確認して」) or to compare two changes or PRs. To judge a PR against its purpose with a merge verdict, or to improve it, use improve-pr; to write, check or shorten the review comments on a PR, use draft-review-comments."
+description: "Reviews code changes (uncommitted changes, the branch's diff against its base, or a PR) and reports the findings. Use when the user asks for a code review (「レビューして」「この PR を見て」「差分をレビューして」) or to compare two changes or PRs. To judge a PR against its purpose with a merge verdict, or to improve it, use improve-pr; to write, check or shorten the review comments on a PR, use draft-review-comments."
 allowed-tools: Read, Grep, Glob, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(gh pr diff:*), Bash(gh pr view:*)
 disallowed-tools: Edit, Write, NotebookEdit
 ---
@@ -19,7 +19,7 @@ lint / test 等の検証は、レビュー対象のファイルを書き換え�
 
 レビュー対象が PR 番号 / URL で指定されたときは、代わりに次の手順で取得する。
 
-- `gh pr view <pr> --json body,baseRefName,baseRefOid,headRefOid` で説明・base のブランチ名・base と head の SHA (`<baseRefOid>`・`<headRefOid>`) を取って記録する。以降の secret の判定・差分・ファイルの読解・Step 4 の投稿は、すべてこの SHA に対して行う。
+- `gh pr view <pr> --json author,body,baseRefName,baseRefOid,headRefOid,statusCheckRollup` で作成者・説明・CI の状態・base のブランチ名・base と head の SHA (`<baseRefOid>`・`<headRefOid>`) を取って記録する。以降の secret の判定・差分・ファイルの読解・Step 4 の投稿は、すべてこの SHA に対して行う。
 - head の commit が手元に無ければ `git fetch origin <base> pull/<pr>/head` で取る。比較の起点は `git merge-base origin/<base> <headRefOid>` の SHA (`<merge-base>`) で一度決め、`git diff --name-status -M <merge-base> <headRefOid>` で secret を判定してから、同じ 2 つの SHA で `git diff <merge-base> <headRefOid> -- ':(top)' ':(top,exclude)<path>'` の差分を取る。ファイルは `git show <headRefOid>:<path>` で読む (作業ツリーの内容と行番号は PR と食い違いうる)。
 - fetch できないとき (read-only の sandbox 等)・PR が作業ツリーとは別のリポジトリのものであるとき・PR が merge 済みのとき (base が head を含むので、上の比較は空になる) は、GitHub の API で読む。secret の判定と差分は、`gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --slurp` で 2 回取る。`--jq` はページごとに評価され、`--slurp` も途中のページで失敗すると取得済みの分を閉じた配列で出すので、各回は 1 回の shell の実行の中で、応答をファイルではなく shell の変数に入れ、`gh` が失敗したら何も出さずに止め、全ページのレコードの合計件数を確かめてから `jq` で出す。この API は 3,000 件までしか返さないので、3,000 件に達したら判定が完全でないので差分を出さずに報告する。1 回目は件数と、各レコードの `filename` と `previous_filename` (rename の元のパス) の組だけを出して secret を判定する。2 回目は、全レコードの組の集合が 1 回目と同じで、取得の後の SHA の確認 (この項の末尾) も通ったときだけ、secret と判定した組を除いて `patch` を出し、違えば何も出さずに 1 回目からやり直す (2 回の取得の間に足されたファイルや rename を、判定せずに出さないため)。`patch` が無いレコード (大きい差分・バイナリ) は読めなかったと報告する。ファイルは、`gh api 'repos/<owner>/<repo>/git/trees/<headRefOid>?recursive=1'` で path・mode・blob の SHA を取り、secret と判定したレコードの両方のパス・symlink (mode `120000`) を除いて `gh api -H 'Accept: application/vnd.github.raw+json' repos/<owner>/<repo>/git/blobs/<sha>` で読む (Contents API は repo の中を指す symlink にリンク先の中身を返す)。応答の `truncated` が true なら、一覧に無いファイルは読めなかったと報告する。files API は SHA を固定できないので、取得の前後に `gh pr view <pr> -R <owner>/<repo> --json headRefOid,baseRefOid` が記録した値のままであることを確かめ (base が進んでも差分は変わる)、変わっていれば新しい値を記録して取得からやり直す。
 - lint / test は、作業ツリーが `<headRefOid>` で未 commit の変更も無いときだけ回す。それ以外では、作業ツリーで回しても PR の結果にならないので回さず、実行しなかったと報告する。
@@ -68,9 +68,9 @@ lint / test 等の検証は、レビュー対象のファイルを書き換え�
 
 ## Step 3: 出力フォーマット
 
-報告の前に、所見ごとに、成り立たない理由 (呼び出し元や共通層の防護・別の経路・既存のテスト・意図を示す記述) を探し、事実でないと分かったものは外す。確かめきれないものは、確度を下げて残す。PR では、既存のコメントと返信、ユーザーの未送信の下書きも読み (draft-review-comments skill の SKILL.md の 1)、指摘済みのものと、作成者が示した理由で懸念が解消しているものは、新しい所見にせず、そのスレッドと今の対応状況を書く。
+報告の前に、所見ごとに、成り立たない理由 (呼び出し元や共通層の防護・別の経路・既存のテスト・意図を示す記述) を探し、事実でないと分かったものは外す。確かめきれないものは、確度を下げて残す。PR では、既存のコメントと返信、ユーザーの未送信の下書きも読み (`../draft-review-comments/SKILL.md` の 1 の節だけを読んで、その query で取る)、指摘済みのものと、作成者が示した理由で懸念が解消しているものは、新しい所見にせず、そのスレッドと今の対応状況を書く。
 
-冒頭に総評を 1-2 文で書き (PR なら、approve してよいかと、止める理由になる指摘の番号を含める)、続けて各指摘に通番を付け、以下の形式で報告する:
+冒頭に総評を 1-2 文で書き (ほかの人の PR なら、approve してよいかと、止める理由になる指摘の番号を含める。この PR で直してほしい指摘か、この PR が原因の CI の失敗が残れば、approve を勧めない)、続けて各指摘に通番を付け、以下の形式で報告する:
 
 ### N. [Critical / Major / Minor / Nit] 指摘タイトル
 - ファイル: `path/to/file:行番号`

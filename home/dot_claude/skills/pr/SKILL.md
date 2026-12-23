@@ -51,7 +51,7 @@ Loading this skill is not permission to push, to open a PR or to merge one. Do o
 - Work already committed on the local `<base>` but not on `origin/<base>`: keep it with `git switch -c <name>` at HEAD and rebase onto `origin/<base>`. If all those commits belong to this work, reset the local base with `git branch -f <base> origin/<base>`; otherwise ask which ones belong before continuing.
 - Continuing an existing PR: commit on its branch directly (`git switch <branch>` first if needed; in a worktree, open it as above).
 - Stacked PR: `git switch -c <name> origin/<parent-branch>`.
-- 「main に積んで」: work on the base branch (switch to it if needed). After committing, `git fetch origin <base>`; if `git merge-base --is-ancestor origin/<base> HEAD` succeeds, push with `git push origin <base>`, otherwise rebase onto `origin/<base>` first so the push is a fast-forward.
+- 「main に積んで」: work on the base branch (switch to it if needed). After committing, `git fetch origin <base>`; if `git merge-base --is-ancestor origin/<base> HEAD` succeeds, push with `git push origin HEAD:refs/heads/<base>`, otherwise rebase onto `origin/<base>` first so the push is a fast-forward.
 
 ## Step 4: Commit (when the request includes it)
 
@@ -77,7 +77,7 @@ Before writing, read the writing rules in the base's AGENTS.md / CLAUDE.md and t
 Body: look for a template on the base branch first:
 
 ```bash
-git ls-tree -r --name-only origin/<base> | grep -iE '^((docs|\.github)/)?pull_request_template(\.md|/)'
+git ls-tree -r --full-tree --name-only origin/<base> | grep -iE '^((docs|\.github)/)?pull_request_template(\.md|/)'
 ```
 
 If one exists, fill its structure (with several, the one that fits the change). Otherwise:
@@ -143,9 +143,9 @@ When the PR conflicts, when the user asks to bring in the base (「conflict を�
 
 ## Step 9: Check the PR and report
 
-- Right after the push, record the SHA you pushed and read `gh pr view <pr> --json headRefOid,mergeable,mergeStateStatus`. A PR that conflicts does not start its `pull_request` checks, so do not wait for them: go to Step 8 when committing is part of the request (Step 1), and otherwise report the conflict. `mergeable: UNKNOWN` means GitHub is still computing it, so query again.
+- Right after the push, record the SHA you pushed and, when there is a PR, read `gh pr view <pr> --json headRefOid,mergeable,mergeStateStatus`. A PR that conflicts does not start its `pull_request` checks, so do not wait for them: go to Step 8 when committing is part of the request (Step 1), and otherwise report the conflict. `mergeable: UNKNOWN` means GitHub is still computing it, so query again.
 - Report the result as soon as the push and the body are done, with the checks in the state they are in: a queue for runners can hold CI far longer than the user needs to wait for the report. Watch the checks in the background (`gh pr checks <pr> --watch --fail-fast`) and add a short follow-up when one fails or all have finished, after reading `mergeable` again: another PR may have landed on the base meanwhile, and a conflict is then handled as above. Where your tool cannot work in the background, send the report as an interim message and keep watching when the request includes fixing a failure (Step 1), and otherwise leave the checks as pending. Do not write that CI passed, or that the work is complete including CI, before it has finished.
-- If `headRefOid` is no longer the SHA you pushed, the checks may belong to a later commit, so report that instead of the result. Checks can take a moment to appear after a push; if none are reported, look at `mergeable` and check again before concluding there is no CI. For 「main に積んで」, watch the base branch's runs for the pushed commit (`gh run list --branch <base> --commit <sha>`, then `gh run watch <run_id> --exit-status`).
+- If `headRefOid` is no longer the SHA you pushed, the checks may belong to a later commit, so report that instead of the result. Checks can take a moment to appear after a push; if none are reported, look at `mergeable` and check again before concluding there is no CI. For 「main に積んで」, watch the base branch's runs for the pushed commit (`gh run list --branch <base> --commit <full-sha>`, then `gh run watch <run_id> --exit-status`).
 - If a check fails, find the root cause. When committing is part of the request (Step 1), fix it and push again; otherwise report the cause, and, unless the request is only to merge, fix it locally if this work caused it and stop at a commit-ready state.
 - A cancelled check is not green, although `gh pr checks` exits 0 for it. Unless a newer run of the same workflow on the PR's current head commit superseded it, find out why, and until then report the check as unverified. When a step in the failing job cancels the run (a fail-fast pattern), look for the job with a failed step (`gh run view <run_id> --json jobs`) and read its log (`gh run view --job <job_id> --log`).
 - Report the PR as a clickable URL with its title and included commits, the CI result (pending, green, or failed with the failing check names), the mergeable state, whether the change is breaking, and anything left out of the PR with the reason. With several PRs, list each with its URL, state and merge order, and what has to follow a merge (a version bump in a repository that uses it, a deployment).

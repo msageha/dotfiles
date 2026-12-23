@@ -2,7 +2,7 @@
       Antigravity は rule ファイル 1 つを 24,000 bytes (include 展開後) で切り詰めるため、frontmatter 無しの常時有効な global rule の
       ~/.gemini/config/AGENTS.md・~/.gemini/config/GEMINI.md と、trigger: always_on の ~/.gemini/config/rules/agents-md-part3.md に分けて配り、
       上限を超える描画は fail で止める */ -}}
-{{- /* Windows の checkout は CRLF になるので、分割と連結の前に改行を LF にそろえる */ -}}
+{{- /* 古い Windows の checkout には CRLF が残るので、分割と連結の前に改行を LF にそろえる */ -}}
 {{- $text := replace "\r\n" "\n" (include "dot_config/agents/AGENTS.md") -}}
 {{- $first := splitn "\n## 成果物と報告\n" 2 $text -}}
 {{- if ne (len $first) 2 -}}

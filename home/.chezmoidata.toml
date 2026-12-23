@@ -48,7 +48,8 @@ minimumReleaseAgeDays = 7
 
 # Claude Code の plugin marketplace (name = GitHub repo) と plugin (id = 既定で有効にするか)。
 # install/common/claude_plugins.sh (Windows は claude_plugins.ps1) が marketplace を登録して有効な plugin だけ導入し、
-# dot_claude/private_settings.json.tmpl が extraKnownMarketplaces / enabledPlugins を描画する
+# dot_claude/private_settings.json.tmpl が extraKnownMarketplaces / enabledPlugins を描画する。
+# *-lsp の plugin は言語サーバーを含まない。サーバーは dot_config/mise で入れ (sourcekit-lsp は Xcode にあるものを使う)、Windows には入れていない
 [claude.marketplaces]
 claude-plugins-official = "anthropics/claude-plugins-official"
 openai-codex = "openai/codex-plugin-cc"
@@ -63,6 +64,7 @@ openai-codex = "openai/codex-plugin-cc"
 "gopls-lsp@claude-plugins-official" = true
 "plugin-dev@claude-plugins-official" = false
 "pyright-lsp@claude-plugins-official" = true
+"rust-analyzer-lsp@claude-plugins-official" = true
 "skill-creator@claude-plugins-official" = true
 "sonatype-guide@claude-plugins-official" = true
 "swift-lsp@claude-plugins-official" = true

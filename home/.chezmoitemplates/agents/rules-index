@@ -1,7 +1,7 @@
 {{- /* dot_claude/rules/*.md の frontmatter から、rule ごとに「ファイル名・見出し・paths」の一覧を返す。
       rule を自動で読み込まない Codex / Antigravity / Grok の補足が include し、編集・レビューの対象に当たる rule を選ばせる。
       paths は Claude Code と同じく YAML の list と comma 区切りの文字列を受け付け、frontmatter が無い・空・paths が無い rule は常に適用として扱う。
-      Windows の checkout は CRLF になるので、frontmatter の分割前に改行を LF にそろえる */ -}}
+      古い Windows の checkout には CRLF が残るので、frontmatter の分割前に改行を LF にそろえる */ -}}
 {{- /* glob (doublestar) の pattern は OS によらず / 区切りにする */ -}}
 {{- $rules := glob (printf "%s/dot_claude/rules/*.md" .chezmoi.sourceDir) -}}
 {{- if not $rules -}}

@@ -454,7 +454,9 @@
     ],
 {{- /* PreToolUse の hook は、適用先にスクリプトのファイルとして置かず、設定に埋め込む。ファイルは許可している rm で消せ、hook のコマンドが
        exit 2 以外で失敗しても、`onFailure` が無ければ tool の実行は止まらないので、消えると遮断が黙って外れるため。
-       止めたときに hook の本文が agent に表示されるので、Bash の 2 つは source のコメントを除いて埋め込む */}}
+       止めたときに hook の本文が agent に表示されるので、Bash の 2 つは source のコメントを除いて埋め込む。
+       Bash の 2 つの timeout を長く取るのは、並列の作業で負荷が高いと起動だけで数秒かかるため。時間切れになると、ssh の方は
+       ssh を含まないコマンドまで止め、削除の方は検査が抜ける */}}
     "PreToolUse": [
       {
         "matcher": "Bash",
@@ -462,12 +464,12 @@
           {
             "type": "command",
             "command": {{ regexReplaceAll "(?m)^#.*\n" (include ".chezmoitemplates/claude-hooks/block-dangerous-bash.sh") "" | trim | toJson }},
-            "timeout": 5
+            "timeout": 60
           },
           {
             "type": "command",
             "command": {{ regexReplaceAll "(?m)^#.*\n" (include ".chezmoitemplates/claude-hooks/ask-ssh.sh") "" | trim | toJson }},
-            "timeout": 5,
+            "timeout": 60,
             "onFailure": "block"
           }
         ]
