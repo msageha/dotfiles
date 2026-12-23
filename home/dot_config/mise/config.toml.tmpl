@@ -15,7 +15,7 @@ AGY_CLI_DISABLE_AUTO_UPDATE = "true"
 # renovate: datasource=github-releases depName=direnv/direnv extractVersion=^v(?<version>\S+)
 direnv = "2.38.2"
 # renovate: datasource=github-releases depName=junegunn/fzf extractVersion=^v?(?<version>.+)
-fzf = "0.75.0"
+fzf = "0.76.0"
 # renovate: datasource=github-releases depName=x-motemen/ghq extractVersion=^v?(?<version>.+)
 ghq = "1.12.0"
 # renovate: datasource=github-releases depName=starship/starship extractVersion=^v?(?<version>.+)
@@ -23,7 +23,7 @@ starship = "1.28.0"
 {{/* dig の既定 false: キー未定義の旧 config でも入れる */ -}}
 {{ if not (dig "skip_cli_tools" false .) -}}
 # renovate: datasource=github-releases depName=astral-sh/uv extractVersion=^v?(?<version>.+)
-uv = "0.13.13"
+uv = "0.13.16"
 # renovate: datasource=github-releases depName=sharkdp/bat extractVersion=^v?(?<version>.+)
 bat = "0.27.0"
 # renovate: datasource=github-releases depName=dandavison/delta extractVersion=^v?(?<version>.+)
@@ -55,12 +55,12 @@ zoxide = "0.11.0"
 # renovate: datasource=github-releases depName=jqlang/jq extractVersion=^(jq-)?v?(?<version>.+)
 jq = "1.8.2"
 # renovate: datasource=github-releases depName=mikefarah/yq extractVersion=^v(?<version>\S+)
-yq = "4.54.3"
+yq = "4.55.1"
 # flarectl を入れる。go backend はソースからのビルドに 1 分以上かかるので、release の binary を使う
 # renovate: datasource=github-releases depName=cloudflare/cloudflare-go extractVersion=^v?(?<version>.+)
 "github:cloudflare/cloudflare-go" = "0.119.0"
 # renovate: datasource=github-releases depName=jdx/fnox extractVersion=^v?(?<version>.+)
-fnox = "1.51.0"
+fnox = "1.53.0"
 {{/* fnox と install/common/secrets.sh が使う。GUI アプリを入れる macOS では 1Password アプリと一緒に Homebrew の cask で入れる。
      1Password の配布ページは公開日を返さず minimumReleaseAge の猶予が効かないので、
      同じ版を公開日付きで出す Docker Hub の公式イメージのタグで版を追う */ -}}
@@ -69,12 +69,12 @@ fnox = "1.51.0"
 op = "2.43.0"
 {{ end -}}
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v?(?<version>.+)
-gh = "2.106.1"
+gh = "2.107.0"
 # renovate: datasource=gitlab-releases depName=gitlab-org/cli extractVersion=^v(?<version>.+)
-glab = "1.135.0"
+glab = "1.140.0"
 # fnox が補完の生成 (fnox completion) で usage を呼ぶ
 # renovate: datasource=github-releases depName=jdx/usage extractVersion=^v?(?<version>.+)
-usage = "7.5.0"
+usage = "7.6.0"
 # 版は Windows と共有するので .chezmoidata.toml の coding_agents に置く
 claude = "{{ .coding_agents.claude }}"
 codex = "{{ .coding_agents.codex }}"
@@ -83,13 +83,13 @@ agy = "{{ .coding_agents.agy }}"
 {{/* 言語ランタイム / LSP サーバーは重いため、skip_cli_tools=false を明示した環境でだけ入れる (dig の既定 true) */ -}}
 {{ if not (dig "skip_cli_tools" true .) -}}
 # renovate: datasource=github-tags depName=golang/go extractVersion=^go(?<version>\S+)
-go = "1.27.4"
+go = "1.27.5"
 # renovate: datasource=java-version depName=java-jdk
 java = "temurin-26.0.1+8"
 # renovate: datasource=node-version depName=nodejs
 node = "26.15.0"
 # renovate: datasource=npm depName=pnpm versioning=semver
-pnpm = "12.27.0"
+pnpm = "12.29.0"
 {{/* Claude Code の LSP plugin が使う。go / node ランタイムで導入する */ -}}
 # renovate: datasource=go depName=golang.org/x/tools/gopls extractVersion=^v(?<version>.+)
 "go:golang.org/x/tools/gopls" = "0.25.0"
@@ -104,16 +104,16 @@ pnpm = "12.27.0"
 {{/* クラウド / 開発 CLI は macOS で skip_cli_tools=false を明示した環境でだけ入れる */ -}}
 {{ if and (eq .chezmoi.os "darwin") (not (dig "skip_cli_tools" true .)) -}}
 # renovate: datasource=github-tags depName=aws/aws-cli
-awscli = "2.43.3"
+awscli = "2.44.1"
 # renovate: datasource=github-releases depName=synfinatic/aws-sso-cli extractVersion=^v?(?<version>.+)
 aws-sso = "2.4.1"
 # renovate: datasource=flutter-version depName=flutter
-flutter = "3.50.2"
+flutter = "3.50.3"
 # gcloud は GitHub にバージョンタグが無いため、SDK と同じタグが付く Docker Hub の google/cloud-sdk で追従する
 # renovate: datasource=docker depName=google/cloud-sdk
 gcloud = "595.0.0"
 # renovate: datasource=github-tags depName=kubernetes/kubernetes extractVersion=^v(?<version>.+)
-kubectl = "1.37.3"
+kubectl = "1.37.4"
 # renovate: datasource=github-releases depName=stern/stern extractVersion=^v?(?<version>.+)
 stern = "1.35.0"
 # renovate: datasource=github-releases depName=hashicorp/terraform extractVersion=^v(?<version>\S+)
