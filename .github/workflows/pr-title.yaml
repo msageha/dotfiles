@@ -2,21 +2,31 @@ name: PR Title
 
 on:
   # squash merge の commit title は PR タイトルになるので、タイトルの変更 (edited) でも検査し直す。
-  # required check は head の commit ごとに付くので、push (synchronize) でも検査する
+  # required check は head の commit ごとに付くので、push (synchronize) でも検査する。
+  # closed は、merge の後も runner を待ち続ける run を concurrency で cancel するためだけに受け、job は skip する
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, closed]
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # cancel された check run は同じ commit に残り、Renovate はそれを未完了とみなして CI が通っても自動 merge しない。
+  # edited (タイトル・本文・base branch の編集) は同じ commit のまま起きるので run ごとの group にし、ほかの run を待たせも cancel もしない。
+  # merge せずに close した PR は同じ commit のまま reopen されうるので、その closed も run ごとの group にして cancel しない。
+  # PR 番号の group にはそれ以外 (opened・synchronize・reopened と merge の closed) の run を入れ、cancel は前の commit の run だけが
+  # 対象になる push (synchronize) と、check が要らなくなる merge の closed に限る
+  group: ${{ github.workflow }}-caller-${{ (github.event.action == 'edited' || (github.event.action == 'closed' && !github.event.pull_request.merged)) && github.run_id || github.event.pull_request.number }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' || (github.event.action == 'closed' && github.event.pull_request.merged) }}
 
 # job の name は required status check の名前 "<この job の name> / <本体の job の name>" になる。
 # 変えるときは ruleset と .github/jactionlint.yaml の required-checks も揃える
 jobs:
   pr-title:
     name: pr-title
+    # skip するのは check が要らない closed だけで、本文だけの編集 (edited) でも skip しない。reusable workflow を呼ぶ job を
+    # skip すると check は "pr-title" の名前で残り、ruleset は同じ commit の最新の run に required check の "pr-title / pr-title" が
+    # 無いとして merge を止める
+    if: ${{ github.event.action != 'closed' }}
     permissions:
       contents: read
     uses: msageha/.github/.github/workflows/reusable-pr-title.yaml@7b4ef414acedce5132c3972ed5aa826192bd0758 # v1.0.1
