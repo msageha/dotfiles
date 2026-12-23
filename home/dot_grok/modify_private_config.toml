@@ -4,7 +4,8 @@
 auto_update = false
 
 [features]
-# support_permission は undocumented で、バイナリ同梱の README では「prompt before tool execution」。自律実行を優先して false にする
+# support_permission は「tool の実行の承認を agent が求めることを許す」key (同梱の config reference)。自律実行を優先して false にする。
+# 承認の既定は [ui] の permission_mode が決める
 support_permission = false
 telemetry = false
 feedback = false
@@ -26,6 +27,10 @@ mcps = false
 # false だと ~/.claude/skills は無効になり ~/.agents/skills しか使えない。true は Claude plugin の skill・command も読み込む
 skills = true
 hooks = false
+
+[permission]
+# Claude の permission の規則は compat によらず読み込まれるが、ssh の承認を求めているのは Claude の hook で、Grok では動かない
+ask = ["Bash(ssh *)"]
 
 [mcp_servers.context7]
 command = "npx"

@@ -187,7 +187,7 @@ Library
 !.grok/config.toml
 {{ end }}
 
-# ~/.agents/skills は Codex が読む共有 skill の配置先 (Grok も読む)
+# ~/.agents/skills は Codex が読む共有 skill の配置先 (Grok と Antigravity の App / CLI も読む)
 .agents/*
 {{ if not $skipCodingAgent }}
 !.agents/skills

@@ -76,4 +76,4 @@ secret の扱いは共通規約の「安全」節に従う。
 ## LLM エージェント指示文
 
 LLM エージェントの指示文 (共通規約・各ツールの AGENTS.md / CLAUDE.md / GEMINI.md と補足・rules・skills・サブエージェント) と各ツールの設定を編集・レビューする前に、`docs/agent-instructions.md` (各ツールへの配り方・コードから読み取れない契約・サイズ予算) と `dot_claude/rules/agent-config.md` (編集の規範) を読む。
-source は `dot_config/agents/`・`dot_claude/`・`dot_codex/`・`dot_gemini/`・`dot_grok/`・`dot_agents/`・`modify_private_dot_claude.json`・`.chezmoitemplates/{agents,codex,gemini,grok}/`・`.chezmoitemplates/claude.json`・`.chezmoidata.toml` の `[agents]` / `[codex]` にある。
+source は `dot_config/agents/`・`dot_claude/`・`dot_codex/`・`dot_gemini/`・`dot_grok/`・`dot_agents/`・`modify_private_dot_claude.json`・`.chezmoitemplates/{agents,claude-hooks,codex,gemini,grok}/`・`.chezmoitemplates/claude.json`・`.chezmoidata.toml` の `[agents]` / `[codex]` にある。

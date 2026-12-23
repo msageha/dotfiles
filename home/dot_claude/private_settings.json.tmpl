@@ -30,7 +30,6 @@
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
     "DISABLE_AUTOUPDATER": "1",
-    "DISABLE_AUTO_COMPACT": "1",
     "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
 {{- if dig "apiKeys" "sonatypeGuide" "" . }}
     "SONATYPE_GUIDE_TOKEN": "{{ dig "apiKeys" "sonatypeGuide" "" . }}",
@@ -91,9 +90,21 @@
       ]
     }
   },
+{{- /* autoMode は、Claude Code の /auto-mode-setup と /permissions が適用先へ直接書く。環境の説明を含むので公開している source には置かず、
+       適用先の値を残す */}}
+{{- $appliedPath := joinPath .chezmoi.destDir ".claude" "settings.json" }}
+{{- $applied := "" }}
+{{- if stat $appliedPath }}
+{{-   $applied = include $appliedPath | trim }}
+{{- end }}
+{{- if $applied }}
+{{-   with dig "autoMode" "" (fromJson $applied) }}
+  "autoMode": {{ . | toPrettyJson | indent 2 | trim }},
+{{-   end }}
+{{- end }}
   "permissions": {
 {{- /* python / node / xargs / timeout / env / source / rm / curl は許可プロンプトの大半を占めるため、危険度より効率を優先して許可する
-       (rm は、最初の対象が / ~ $HOME * で始まるもの (絶対パスと home 配下を含む) と、. .. とその配下 (./<path>) の再帰削除を PreToolUse hook が止める前提)。sh / bash / zsh / fish は `bash -c '…'` で hook を
+       (rm は、最初の対象が / ~ $HOME * で始まるもの (絶対パスと home 配下を含む) と、. .. とその配下 (./<path>) の再帰削除を、一時ディレクトリの下の作業用のものを除いて PreToolUse hook が止める前提)。sh / bash / zsh / fish は `bash -c '…'` で hook を
        素通りさせるため、secret に触る fnox / security / gpg / aws-vault とともに許可しない。
        auto mode では wildcard 付きの interpreter の allow は無視され classifier が判定する (default / acceptEdits では効く)。
        パスや環境変数の値の違いは `*` でまとめる (`*` は空白を含む任意の文字列に一致し、`VAR=* cmd` は `VAR=x PATH=/evil cmd` も通すが許容する)。
@@ -414,7 +425,11 @@
       "Bash(gws auth export:*)"
     ],
     "ask": [
+{{- /* ssh は、承認の要るホストかを下の PreToolUse hook が見分ける (`Bash(ssh:*)` をここに置くと、全部のホストに承認が要る)。
+       承認の要らないホストは allow に入れない (入れると、auto mode の判定も通らずに動く)。Windows には hook を置かないので、ここで求める */}}
+{{- if eq .chezmoi.os "windows" }}
       "Bash(ssh:*)",
+{{- end }}
       "Bash(scp:*)"
     ],
     "additionalDirectories": [
@@ -437,16 +452,23 @@
         ]
       }
     ],
-{{- /* PreToolUse の遮断はスクリプトのファイルへ分けずここに書く。ファイルは許可している rm で消せ、hook のコマンドが
-       exit 2 以外で失敗しても tool の実行は止まらないので、消えると遮断が黙って外れるため */}}
+{{- /* PreToolUse の hook は、適用先にスクリプトのファイルとして置かず、設定に埋め込む。ファイルは許可している rm で消せ、hook のコマンドが
+       exit 2 以外で失敗しても、`onFailure` が無ければ tool の実行は止まらないので、消えると遮断が黙って外れるため。
+       止めたときに hook の本文が agent に表示されるので、Bash の 2 つは source のコメントを除いて埋め込む */}}
     "PreToolUse": [
       {
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "CMD=$(cat | jq -r '.tool_input.command' | tr -d \"'\\\"\"); if printf '%s\\n' \"$CMD\" | grep -qiE '(^|[;&|(`])[[:space:]]*(((sudo|env|nohup|time|nice|command|exec|xargs|timeout)([[:space:]]+(-{1,2}[^[:space:]]+|[0-9]+(\\.[0-9]+)?[smhd]?))*|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)[[:space:]]+)*(([^;&|[:space:]]*/)?rm[[:space:]]+(-{1,2}[[:alnum:]=-]+[[:space:]]+)*(-[[:alpha:]]*r[[:alpha:]]*|--recursive)([[:space:]]+-{1,2}[[:alnum:]=-]+)*[[:space:]]+(/|~|\\$HOME|\\*|\\.\\.?(/|[[:space:]]|$))|git[[:space:]]+reset[[:space:]]+--hard|git[[:space:]]+push[[:space:]]+(.*[[:space:]])?(-f|--force)([[:space:]]|$)|git[[:space:]]+clean[[:space:]]+(-{1,2}[[:alnum:]-]+[[:space:]]+)*(-[[:alpha:]]*f[[:alpha:]]*|--force)|chmod[[:space:]]+(-[[:alpha:]]+[[:space:]]+)*0?(777|000)([[:space:]]|/|$)|killall[[:space:]]+(finder|dock|systemuiserver|windowserver|loginwindow|kernel_task|launchd|cfprefsd)|(mysql|psql|mariadb|sqlite3|mysqlsh)[[:space:]].*drop[[:space:]]+(table|database)|dropdb([[:space:]]|$))' ; then echo \"BLOCKED: Dangerous command: $CMD\" >&2; exit 2; fi",
+            "command": {{ regexReplaceAll "(?m)^#.*\n" (include ".chezmoitemplates/claude-hooks/block-dangerous-bash.sh") "" | trim | toJson }},
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": {{ regexReplaceAll "(?m)^#.*\n" (include ".chezmoitemplates/claude-hooks/ask-ssh.sh") "" | trim | toJson }},
+            "timeout": 5,
+            "onFailure": "block"
           }
         ]
       },

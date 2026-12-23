@@ -21,7 +21,7 @@ Decide this before touching anything, and stay within it:
 
 - Question (「原因分かる？」「どうして failed している？」): read-only. Report the root cause and fix options; do not change files, branches or runs.
 - Fix (「failed しているから修正して」): fix the root cause and verify locally, without a plan-approval round. Pause when the fix needs a decision outside the PR's scope (e.g. workflow permissions, dependency version bumps, deleting tests).
-- Commit and push are included only when the AGENTS.md `git` section allows them; otherwise stop at a commit-ready state. A request includes them when it says so (「PR に積んで」「green にして」, or 「push して」 together with the fix request), or when the failing check follows a push or PR that the same request made and committing is part of that request (pr skill Step 1).
+- Commit and push are included only when the AGENTS.md `git` section allows them; otherwise stop at a commit-ready state. A request includes them when it says so (「PR に積んで」「green にして」, or 「push して」 together with the fix request), when the failing check follows a push or PR that the same request made and committing is part of that request (pr skill Step 1), or when the fix is a fix-up of a PR that section lets you push without asking.
 - Watch (「CI を監視して」): see Step 8.
 
 ### Step 2: Resolve the PR
@@ -62,13 +62,13 @@ For each failing check, present the check name and run URL, a short log excerpt 
 - Fix what actually broke, within the PR's own scope; do not add files or config whose only purpose is to make the check pass.
 - Fix the cause when it is in code. When it is outside the code, rerun with `gh run rerun <run_id> --failed` only if the request covers acting on the PR's CI (「green にして」「PR に積んで」, or a request to rerun); otherwise report the cause, its evidence and the proposed rerun, because a rerun also repeats jobs such as deploys and consumes CI resources.
 - If an existing test is wrong relative to the intended behavior, fix the test. Add new tests only when the user asks.
-- Pin a tool version only when the failure is caused by an upstream change you can cite (release notes / upstream PR); that pin is within the PR's scope, while any other dependency version change is a bump and pauses per Step 1. Do not mix unrelated pins or CI-config changes into the PR.
+- Pin a tool version only when the failure is caused by an upstream change you can cite (release notes / upstream PR) and the code cannot be adapted to it now, and state the condition for lifting the pin; that pin is within the PR's scope, while any other dependency version change is a bump and pauses per Step 1. Do not mix unrelated pins or CI-config changes into the PR.
 - Run the failing job's commands locally (or the project's equivalents, e.g. `mise run lint` / `mise run test`) and report the results.
 
 ### Step 7: Push and recheck (only when Step 1 includes pushing)
 
-- Commit and push to the PR branch, then rewrite the PR title and body for the whole diff (pr skill).
-- `gh pr checks <pr> --watch --fail-fast`, then report green / failed with the check names. On a failed or cancelled check, go back to Step 3.
+- Commit and push to the destination the pr skill's Step 1 selects (a new PR for a fix to someone else's PR that the user did not ask to push to), then handle the PR title and body as its Steps 1 and 6 say.
+- Report what you fixed as soon as that is done, and follow the checks of the PR you pushed to as the pr skill's Step 9 says. On a failed or cancelled check, go back to Step 3.
 - Merge only when the AGENTS.md `git` section allows it.
 
 ### Step 8: Watch CI or a job on request
@@ -77,4 +77,4 @@ When asked to watch CI or a job, keep checking it until it finishes (`gh pr chec
 
 ## Constraints
 
-- Push only to the PR's own branch, not to the base branch.
+- Do not push to the base branch unless the user asks for it.
