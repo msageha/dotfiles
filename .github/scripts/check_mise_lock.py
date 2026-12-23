@@ -15,11 +15,16 @@ import sys
 import tomllib
 
 
+def _comparable_version(version: str) -> str:
+    """mise は mise.toml の版の先頭の v を除いて mise.lock に書く (例: v2.7.2 は 2.7.2) ので、比べる前に除く。"""
+    return version.removeprefix("v")
+
+
 def _requested_versions(mise_toml: dict) -> dict[str, list[str]]:
     versions = {}
     for tool, spec in mise_toml.get("tools", {}).items():
         specs = spec if isinstance(spec, list) else [spec]
-        versions[tool] = [s["version"] if isinstance(s, dict) else s for s in specs]
+        versions[tool] = [_comparable_version(s["version"] if isinstance(s, dict) else s) for s in specs]
     return versions
 
 
@@ -59,7 +64,7 @@ def main() -> int:
         return 1
 
     errors = []
-    locked = {tool: sorted(entry["version"] for entry in entries) for tool, entries in lock.get("tools", {}).items()}
+    locked = {tool: sorted(_comparable_version(entry["version"]) for entry in entries) for tool, entries in lock.get("tools", {}).items()}
     for tool in sorted(requested.keys() | locked.keys()):
         if sorted(requested.get(tool, [])) != locked.get(tool, []):
             errors.append(
