@@ -30,7 +30,7 @@
 - 作業ディレクトリとその上のどこにも `CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md` が無ければ (`~/.claude/CLAUDE.md` は数えない)、Claude Code (2.1.277 以降) は既定で `AGENTS.md` を直接読む ([公式 memory](https://code.claude.com/docs/en/memory#when-claude-code-reads-agents-md))。Claude 固有の項目が要るときだけ、`AGENTS.md` を import した `CLAUDE.md` を足す。
 - auto mode の classifier は、起動時に読み込まれる CLAUDE.md を判断の材料にするが、そこに書いた許可をユーザーの承認と数えないことがある ([公式 auto mode](https://code.claude.com/docs/en/auto-mode-config))。繰り返し止まる操作は、文を足さずに user settings の `autoMode.environment` / `autoMode.allow` で許す。
 - この repo で作業すると、`home/dot_claude/CLAUDE.md` が nested の CLAUDE.md として読み込まれ、適用済みの `~/.claude/CLAUDE.md` と重複する。
-  user settings の `claudeMdExcludes` (`dot_claude/private_settings.json.tmpl`) で外している。
+  user settings の `claudeMdExcludes` (`dot_claude/modify_private_settings.json`) で外している。
 - `modify_private_dot_claude.json` は、`~/.claude.json` を `.chezmoitemplates/claude.json` の内容へ置き換える chezmoi:modify-template。
   本体は `.chezmoitemplates/claude.json.modify` にあり、`private_dot_claude-private/modify_private_dot_claude.json` も同じ本体を include する。
   `.tmpl` を付けると二重にテンプレート処理されるので付けない。
@@ -49,11 +49,12 @@
   シェルから引き継いだ `ANTHROPIC_API_KEY` も `x-api-key` として Sakana へ送られるので、fugu の設定で空にする。
   `ANTHROPIC_BASE_URL` を Anthropic 以外に向けた session の auto mode は判定が得られずに操作を拒否することがある ([公式 permission modes](https://code.claude.com/docs/en/permission-modes)) ので、fugu の設定は `permissions.defaultMode` を `default` にする。
   設定の `env` の鍵は Bash ツールなどの子プロセスにも渡る (`settings.json` の `SONATYPE_GUIDE_TOKEN` と同じ)。
-- `~/.claude/settings.json` は通常テンプレート (`dot_claude/private_settings.json.tmpl`) で全量管理する。
+- `~/.claude/settings.json` は、chezmoi:modify-template (`dot_claude/modify_private_settings.json`) で `autoMode` を除く全体を置き換える。
   外部ツール (ローカルデーモン等) が実行時に注入する hooks は apply のたびに消える。
-  hooks 配列の部分マージは脆いため、意図して全量管理にしている。
-  `autoMode` だけは、Claude Code の `/auto-mode-setup` や `/permissions` が適用先へ直接書くので、template が適用先の値を残す。
-  危険な削除などを止める hook と `ssh` の承認を求める hook の本体は `.chezmoitemplates/claude-hooks/*.sh` にあり、template がコメント行を除いて埋め込む。
+  hooks 配列の部分マージは脆いため、意図して置き換えている。
+  `autoMode` は、Claude Code の `/auto-mode-setup` や `/permissions` が適用先へ直接書くので、適用先の値を残す。
+  chezmoi は modify-template の target では上書きの確認を出さないので、ほかの値を適用先だけで変えると (`/plugin`・`/config` 等)、apply で何も言わずに元へ戻る。`chezmoi status` の `MM` で気付ける。
+  危険な削除などを止める hook と `ssh` の承認を求める hook の本体は、jq のプログラム `.chezmoitemplates/claude-hooks/*.jq` で、template が設定に埋め込む。
 - user settings は sandbox を無効にしている。会社アカウント (`~/.claude`) では server-managed settings が sandbox を有効にし、user settings より優先される。`claude-private` には managed settings が無く、この user settings の既定のまま無効で動く。
   managed settings の `permissions.deny` は、user settings の allow では通せない ([公式 permissions](https://code.claude.com/docs/en/permissions#settings-precedence))。
   sandbox が無効だと、`permissions.deny` の `Read` は Claude Code 自身が判定する読み取り (file tool・解析できる Bash のファイル操作 (`cat` 等)・redirect 等) にだけ効き、ファイルを自分で開く python / node 等の子プロセスには効かない ([公式 permissions](https://code.claude.com/docs/en/permissions#what-read-and-edit-rules-cover))。
@@ -107,8 +108,8 @@
 
 - `dot_grok/AGENTS.md.tmpl` が、共通規約と `.chezmoitemplates/grok/instructions.md` を連結する。
 - `compat.claude` (`dot_grok/modify_private_config.toml`) は、`agents = false` (`~/.claude/CLAUDE.md` と project の `.claude/CLAUDE*.md`)・`rules = false` (`~/.claude/rules` と project の `.claude/rules`。有効だと `paths` を無視して全件を常時読む)・`mcps = false` (Claude Code の MCP 設定)・`skills = true`・`hooks = false` (Claude Code の hook) にしている。
-  `~/.claude/agents` と Claude Code の plugin の agent は、この設定にかかわらず読まれる (plugin の skill・command は `skills = true` で読まれる)。plugin の hook は、`hooks = false` でも `grok inspect --json` で disabled と表示されない (grok 2.0.25。実際に動くかは未確認)。
-  permission の規則 (allow / deny / ask) は、`compat` の設定と別に `~/.claude/settings*.json` と、信頼した project の `.claude/settings*.json` からも読まれるので、Claude の permissions の変更は Grok にも効く。Claude の hook は効かないので、hook が求める `ssh` の承認は `dot_grok/modify_private_config.toml` の `[permission]` に別に書いている (Grok では、ホストによらず承認を求める)。project 直下の `CLAUDE.md` も、同梱の user guide では設定にかかわらず読まれるが、`AGENTS.md` と並ぶ `@AGENTS.md` だけの `CLAUDE.md` は `grok inspect --json` の `projectInstructions` に出ない (grok 2.0.25)。
+  `~/.claude/agents` と Claude Code の plugin の agent は、この設定にかかわらず読まれる (plugin の skill・command は `skills = true` で読まれる)。plugin の hook は `hooks = false` でも止まらない (公開ソース xai-org/grok-build の `hooks_adapter.rs` は `compat` を見ずに登録し、grok 2.0.25 の `grok inspect --json` でも disabled と表示されない)。
+  permission の規則 (allow / deny / ask) は、`compat` の設定と別に `~/.claude/settings*.json` と、信頼した project の `.claude/settings*.json` からも読まれるので、Claude の permissions の変更は Grok にも効く。Claude の hook は効かないので、hook が求める `ssh` の承認は `dot_grok/modify_private_config.toml` の `[permission]` に別に書いている (Grok では、ホストによらず承認を求める)。危険な再帰削除を止める hook も Grok では動かず、`Bash(rm:*)` の allow だけが効く。project 直下の `CLAUDE.md` も、同梱の user guide では設定にかかわらず読まれるが、`AGENTS.md` と並ぶ `@AGENTS.md` だけの `CLAUDE.md` は `grok inspect --json` の `projectInstructions` に出ない (grok 2.0.25)。
 - project の AGENTS.md / CLAUDE.md は、folder trust (`grok --trust` か対話での許可。`--trust` は `grok --help` に出ない) があるときだけ起動時に読まれる。`grok inspect --json` の `projectTrusted` で確かめる。
 - `~/.grok/skills` には配らない。
   Grok は `~/.agents/skills` も読み、`~/.claude/skills` と同名の skill は `~/.agents/skills` 側を採る (中身は同じ include)。bundled と同名の skill は、`~/.agents/skills` にあればそちらが採られ (review)、`~/.claude/skills` にしか無ければ bundled 側が採られる (pdf)。
@@ -116,11 +117,11 @@
 ## skills
 
 - 本体は `dot_claude/skills/<name>/SKILL.md`。
-- 他のツールと共有する skill は、本体を include する wrapper で配る。`references/` を持つ skill (pr) は、参照ファイルごとに wrapper を足す (無いと、そのツールでは参照先が見つからない)。
+- 他のツールと共有する skill は、本体を include する wrapper で配る。`references/` か `scripts/` を持つ skill (pr・draft-review-comments) は、そのファイルごとに wrapper を足す (無いと、そのツールでは参照先が見つからない)。`"$(cat <file>)"` で渡す jq のファイルには `#` のコメントを書かない (PowerShell は行を空白でつなぐので、後ろが全部コメントになる)。
   Codex と Grok は `dot_agents/skills/<name>/SKILL.md.tmpl` → `~/.agents/skills`、Antigravity は `dot_gemini/config/skills/<name>/SKILL.md.tmpl`。
   共有 skill の本文は他のツールからも読まれ、Grok は `compat.claude.skills = true` で `~/.claude/skills` の全件も読む。
   そのため、どの skill も Claude 固有の機構 (`$ARGUMENTS` の置換・Claude Code の tool 名・bundled skill) に依存させず、使うときは「使える環境では」と条件を付ける。
-- PR にコメントを書く・直す依頼は、レビューや精査と別の依頼として届くので、独立した draft-review-comments に分けている。review・improve-pr・gh-address-comments は pending review の操作を持たず、この skill を参照する (gh-address-comments が持つのは、受け取ったコメントへの公開の返信と thread の resolve、返信の文面だけ)。
+- PR にコメントを書く・直す依頼は、レビューや精査と別の依頼として届くので、独立した draft-review-comments に分けている。review・improve-pr・gh-address-comments は pending review の操作を持たず、この skill を参照する (gh-address-comments が持つのは、受け取ったコメントへの公開の返信と thread の resolve だけで、返信の文面も draft-review-comments に従う)。
 - commit / pr には `disable-model-invocation` を付けず、自然文の依頼でも起動する。
   skill を読み込んだことは git 操作の許可ではなく、操作してよいかは共通規約の「git」節で決まる。
   skill と各ツールの補足には、この条件を写さず「AGENTS.md の `git` 節が認めるとき」と参照で書く。写しは条件の一部 (出所の除外等) を落とし、前文より広く読まれる。「git」節に無い操作 (PR への返信・thread の resolve・review の submit) は常設の手順の対象ではないので、この参照に置き換えず「ユーザーが頼んだときだけ」と書く。
@@ -144,7 +145,7 @@
   対象は分割した 3 ファイルと、workspace の常時有効な rule として読まれる repo 直下の `AGENTS.md`。
 - Antigravity の global と always_on の rule は、全体で 20,000 tokens の予算を共有する。超過すると、大きいファイルから順に path と description だけの pointer に格下げされ、共通規約が本文として読まれなくなる。
   token の数え方は公式 docs に無いので、日本語 1 文字 (3 bytes) を 1 token と置き、上の 4 ファイルの合計 bytes の 1/3 が 20,000 以下になるようにする。
-- Antigravity は、skill の本文を直接埋め込むとき (preload 等) に 24,000 bytes で末尾を切り捨てる ([公式 skills](https://antigravity.google/docs/skills))。Antigravity に配る共有 skill (`dot_gemini/config/skills/`) はこれに収める。
+- Antigravity は、skill の本文を直接埋め込むとき (preload 等) に 24,000 bytes で末尾を切り捨てる ([公式 skills](https://antigravity.google/docs/skills))。Antigravity に配る共有 skill は `.chezmoitemplates/gemini/skill-body` を通して include し、超えたら描画を fail で止める。
 - Codex は project doc (repo root から作業ディレクトリまでの AGENTS.md の連結) を `project_doc_max_bytes` (既定 32 KiB) で切り詰める。`~/.codex/AGENTS.md` は切り詰めの対象外。ただし Codex (0.172 で確認) は、global を含む指示文の合計がこの値を超えると warning (`Combined user instructions use <N> bytes ...`) を出す。共通規約と Codex の補足の合計は既定値を超えるので、`codex exec` の出力を含めて session ごとに出るが、切り詰めを示すものではない。
 - Grok は指示文のファイルを全文読み込み、上限も切り詰めも無い ([公式 project rules](https://docs.grok.com/build/features/project-rules))。同梱の `~/.grok/README.md` にある 1 ファイル 10,000 文字の上限は、公式 docs に合わないので根拠にしない。
 - 残りの余裕は描画した bytes で測る (`wc -c` は LANG に依らず bytes を数え、`wc -m` は locale 依存)。

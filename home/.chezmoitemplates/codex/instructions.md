@@ -5,7 +5,7 @@
 ## サブエージェント
 
 - Codex の中から `codex exec` は起動しない (sandbox が二重にかかって失敗しうる)。
-- 独立レビューは `agent_type` に code_reviewer / security_reviewer を指定し、`fork_turns="none"` で spawn して、必要な事実は message で渡す。既定の全履歴の fork は生成側の推論を引き継ぐので、独立にならない。
+- code_reviewer / security_reviewer に頼むとき (別モデルを使えないときの独立レビュー等) は、`agent_type` に指定し、`fork_turns="none"` で spawn して、必要な事実は message で渡す。既定の全履歴の fork は生成側の推論を引き継ぐので、独立にならない。
 - 別モデルへの相談・独立レビュー (AGENTS.md「事実と判断」「検証と完了」) には、shell から `claude -p --permission-mode plan < <prompt-file>` で Claude Code を使う。PROMPT はファイルに書いて標準入力から渡し (PowerShell では `$OutputEncoding = [Text.UTF8Encoding]::new($false); Get-Content -Raw -Encoding UTF8 <prompt-file> | claude -p --permission-mode plan`。Windows PowerShell 5.1 は既定で、ファイルを ANSI として読み、native command へ ASCII で渡すので、両方を UTF-8 にする)、冒頭に、ほかのエージェントからの相談・レビューだけの依頼で、結果を呼び出し元へ返せばよいことを書く。plan が塞ぐのは編集だけで、起動したディレクトリの project settings の hook も動くので、信頼できない checkout (外部の contributor の fork PR 等) の相談・レビューでは、その checkout の外 (一時ディレクトリ) から起動し、要る内容は PROMPT に入れて渡す。
 - 組み込みの agent (explorer / worker / default) には、探索なら低めの reasoning effort を、レビュー・セキュリティなど誤りが高くつく作業なら {{ .codex.subagent_model }} と xhigh を指定する (code_reviewer 等の custom agent は、定義で固定しているので指定しない)。
 

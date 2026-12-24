@@ -22,25 +22,12 @@ GitHub の PR に、ユーザーの名前で作成者へ届くコメントを書
 PR の head・本文 (「Reviewer への依頼」の問いを含む)・既存のスレッドと返信・pending review (次の query) と、会話欄のコメント・review の本文 (`gh pr view <pr> -R <owner>/<repo> --json comments,reviews`) を、依頼のたびに取り直す。ユーザーが画面で直した文面を上書きしたり、説明済み・指摘済みのことを繰り返したりしないため。
 
 ```bash
-gh api graphql --paginate -F owner=<owner> -F repo=<repo> -F number=<pr> --jq 'def secret: test("(^|/)([^/]*[.]env([.][^/]*)?|[.]env[^/]*|[.](npmrc|netrc|pypirc|pgpass|git-credentials)|_netrc|auth[.]json|pip[.](conf|ini)|uv[.]toml|id_(rsa|ed25519|ecdsa|dsa)|[^/]*(credential|secret|password)([^/.]*|[^/]*[.](json|ya?ml|toml|ini|conf|cfg|txt|env))|[^/]*[.](pem|key|p8|p12|pfx|jks|keystore|tfvars|tfstate)([.][^/]*)?)$|(^|/)([.](ssh|aws|kube|docker)|secrets?)/"; "i") and (test("[.](template|example|sample)$"; "i") | not); walk(if type == "object" and (.path? | type) == "string" and (.path | secret) then (.. | select(type == "object" and has("body")) | .body) |= "(secret file)" else . end) | .data' -f query='
-query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
-  viewer { login }
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      id headRefOid baseRefName author { login } body
-      reviews(states: PENDING, first: 5) { nodes { id body comments(first: 100) { pageInfo { hasNextPage } nodes { id path line startLine body } } } }
-      reviewThreads(first: 50, after: $endCursor) {
-        pageInfo { hasNextPage endCursor }
-        nodes { id isResolved isOutdated path diffSide line startLine originalLine originalStartLine comments(first: 100) { pageInfo { hasNextPage endCursor } nodes { id fullDatabaseId state author { login } body createdAt url } } }
-      }
-    }
-  }
-}'
+gh api graphql --paginate -F owner=<owner> -F repo=<repo> -F number=<pr> -F query=@<skill>/scripts/review-threads.graphql --jq "$(cat <skill>/scripts/mask-secret-files.jq) mask_secret_files | .data"
 ```
 
-- `--jq` の前半は、secret ファイル (AGENTS.md「安全」) へのコメントを伏せる (引用や suggestion に値が入りうる)。代表的な名前だけを見るので、先に PR のパスと rename の元の名前 (3 つ目の項の `pulls/<pr>/files`) を見て、伏せられない secret ファイルがあれば、その名前を足してから取る。伏せたものは、path から secret でないと確かめたときだけ個別に読む。
+- `<skill>` は、この SKILL.md のあるディレクトリ。`mask_secret_files` は、名前から secret ファイル (AGENTS.md「安全」) と分かるパスへのコメントの本文を `(secret file)` に置き換える (引用や suggestion に値が入りうる)。PR のパス (`gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[] | [.previous_filename, .filename]'`) に、名前では分からない secret ファイルか、secret ファイルとの間で改名したファイルがあれば、そのパス (改名なら両方) を作業ツリーの外のファイルに 1 行に 1 つ書き、コマンドの前に `SECRET_PATHS="$(cat <file>)"` を付ける (パスは PR の作成者が決めるので、コマンドラインには書かない)。置き換えられたものは、path から secret でないと確かめたときだけ個別に読む。
 - outdated のスレッドは `line` が null になるので、位置は `originalLine` で見る。`comments` の `hasNextPage` が true なら、残りも取る。`reviews` はページごとに同じものが出る。
-- 差分とコードは、作業ツリーではなく `headRefOid` の SHA で読む (`git fetch origin pull/<pr>/head` の後に `git show <sha>:<path>`。fetch できなければ `gh pr diff` か API)。差分を出す前にパスだけを見て (`gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[] | [.previous_filename, .filename]'`。`--name-only` は rename の元のパスを出さない)、元と先のどちらかが secret なら両方を secret ファイルとして除く (`gh pr diff` の `--exclude` は先のパスにだけ効くので、先のパスを渡す)。PR のコードを実行するのは、作成者がリポジトリに書き込み権限を持つ等、出所を信頼できるときだけにする。
+- 差分とコードは、作業ツリーではなく `headRefOid` の SHA で読む (secret の判定を含む取り方は、review skill の SKILL.md (`../review/SKILL.md`) の Step 1 の、PR を対象にする手順)。PR のコードを実行するのは、作成者がリポジトリに書き込み権限を持つ等、出所を信頼できるときだけにする。
 
 ## 2. 出すかどうかを決める
 
@@ -94,7 +81,7 @@ query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
 
 - 作成・追加の直前に head を取り直し、所見を出したときから進んでいれば、所見と行番号を確かめ直す。pending review は 1 つの PR に 1 つだけなので、既にあれば作らずに足す。
 - 作成: 本文と全コメント (`path`・`line`・`side`・`body`。複数行なら `start_line`・`start_side` も。削除した行の `side` は `LEFT`) と、`commit_id` に head の SHA を JSON ファイルに書き、`gh api repos/<owner>/<repo>/pulls/<pr>/reviews --input <file>` で送る。`event` を付けなければ PENDING になる。差分に無い行が 1 つでもあると 422 で全体が作られない。
-- 更新・追加・削除・返信: GraphQL の `updatePullRequestReviewComment` (変えられるのは文面だけで、行を移すなら、足してから元を消す。review の本文は `updatePullRequestReview`)・`addPullRequestReviewThread`・`deletePullRequestReviewComment`・`addPullRequestReviewThreadReply` (返信先は `pullRequestReviewThreadId`) を使う。追加と返信では、下書きに入るよう `pullRequestReviewId` に pending review の id を渡す (無ければ、`event` を付けない `addPullRequestReview` で先に作る)。REST の `/replies` は、自分の pending review があると 422 で失敗し、無ければすぐに公開される。REST は、pending のコメントの更新にも 404 を返し、`pulls/<pr>/comments` の一覧にも出さない。
+- 更新・追加・削除・返信: GraphQL の `updatePullRequestReviewComment` (変えられるのは文面だけで、行を移すなら、足してから元を消す。review の本文は `updatePullRequestReview`)・`addPullRequestReviewThread`・`deletePullRequestReviewComment` (コメントの id は `id` で渡す)・`addPullRequestReviewThreadReply` (返信先は `pullRequestReviewThreadId`) を使う。追加と返信では、下書きに入るよう `pullRequestReviewId` に pending review の id を渡す (無ければ、`event` を付けない `addPullRequestReview` で先に作る)。REST の `/replies` は、自分の pending review があると 422 で失敗し、無ければすぐに公開される。REST は、pending のコメントの更新にも 404 を返し、`pulls/<pr>/comments` の一覧にも出さない。
 
   ```bash
   gh api graphql -f id=<comment-id> -F body=@<body-file> -f query='mutation($id: ID!, $body: String!) { updatePullRequestReviewComment(input: {pullRequestReviewCommentId: $id, body: $body}) { pullRequestReviewComment { id state } } }'
@@ -104,7 +91,7 @@ query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
 - 書き換え・削除の前に、今の本文をファイルに控える。
 - review の本文 (総評) は、API で入れても画面の送信欄に出ず、ユーザーが画面から submit すると空に置き換わる。空で作った本文には後から足せない。落とせない指摘は行コメントに置き、総評は送信欄に貼る文面として報告にも書く。
 - 操作の後に 1 の query で読み直し、PENDING のままで、文面と行が意図どおりかを確かめる。
-- 送信 (頼まれたときだけ): pending review の全コメントが一度に公開されるので、直前に 1 の query で読み直し、ユーザーに見せていない下書きが混ざっていれば、送らずに報告する。8 の報告から head か CI の結果が変わっていれば、所見と `event` を確かめ直し、どちらかが変わるなら送らずに報告する。`event` は、ユーザーが指定した種類か、8 で報告した種類 (`APPROVE`・`COMMENT`・`REQUEST_CHANGES`) にし、どちらも無いときと、PR の作成者がユーザー自身のときは `COMMENT` にする。`-F body=@<body-file>` は総評があるときだけ付ける (空の本文を渡すと、入れておいた総評が消えうる)。`gh pr review` は既存の pending review を指定できないので使わない。
+- 送信 (頼まれたときだけ): pending review の全コメントが一度に公開されるので、直前に 1 の query で読み直し、今回の依頼が送るよう求めていない下書き (approve だけを頼まれたときに前から残っていたもの、依頼の後に増えたもの等) が混ざっていれば、送らずに報告する。8 の報告から head か CI の結果が変わっていれば、所見と `event` を確かめ直し、どちらかが変わるなら送らずに報告する。`event` は、ユーザーが指定した種類か、8 で報告した種類 (`APPROVE`・`COMMENT`・`REQUEST_CHANGES`) にし、どちらも無いときと、PR の作成者がユーザー自身のときは `COMMENT` にする。`-F body=@<body-file>` は総評があるときだけ付ける (空の本文を渡すと、入れておいた総評が消えうる)。`gh pr review` は既存の pending review を指定できないので使わない。
 
   ```bash
   gh api graphql -f id=<review-id> -f event=<event> -F body=@<body-file> -f query='mutation($id: ID!, $event: PullRequestReviewEvent!, $body: String) { submitPullRequestReview(input: {pullRequestReviewId: $id, event: $event, body: $body}) { pullRequestReview { state body url } } }'

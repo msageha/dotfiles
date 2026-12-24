@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Reviews code changes (uncommitted changes, the branch's diff against its base, or a PR) and reports the findings. Use when the user asks for a code review (「レビューして」「この PR を見て」「差分をレビューして」) or to compare two changes or PRs. To judge a PR against its purpose with a merge verdict, or to improve it, use improve-pr; to write, check or shorten the review comments on a PR, use draft-review-comments."
-allowed-tools: Read, Grep, Glob, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(gh pr diff:*), Bash(gh pr view:*)
+allowed-tools: Read, Grep, Glob, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(gh pr view:*)
 disallowed-tools: Edit, Write, NotebookEdit
 ---
 
@@ -13,16 +13,16 @@ lint / test 等の検証は、レビュー対象のファイルを書き換え�
 
 ## Step 1: 変更の取得
 
-1. 中身を出さずにパスを把握する: `git status --short` (untracked の新規ファイルを含む)、`git diff HEAD --stat`、`git diff HEAD --name-only` (PR は `gh pr diff <pr> --name-only`)。`git diff` だけでは staged の変更が漏れるので、`HEAD` と比べる。
+1. 中身を出さずにパスを把握する: `git status --short` (untracked の新規ファイルを含む)、`git diff HEAD --stat`、`git diff HEAD --name-only`。`git diff` だけでは staged の変更が漏れるので、`HEAD` と比べる。
 2. 中身を出す前に secret ファイル (AGENTS.md「安全」の定義) を判定する。出力した secret は取り消せないため。rename は `git diff HEAD --name-status -M` で元と先の両方のパスを見て、片方でも secret なら両方を secret として扱う (`--name-only` には元のパスが出ない)。secret ファイルは中身を出さず、変更の有無だけを見る。
 3. 差分本体を、secret ファイルを除いて取得する (`git diff HEAD -- ':(top)' ':(top,exclude)<path>'`。`:(top)` は、サブディレクトリから実行しても対象をリポジトリ全体にし、除外のパスを `--name-status` が出すリポジトリ root からのパスで解釈させる)。untracked の新規ファイルは、secret でないものの中身を読む (`?? <dir>/` は `git ls-files --others --exclude-standard -- <dir>` でファイルに展開してから判定する)。
 
 レビュー対象が PR 番号 / URL で指定されたときは、代わりに次の手順で取得する。
 
-- `gh pr view <pr> --json author,body,baseRefName,baseRefOid,headRefOid,statusCheckRollup` で作成者・説明・CI の状態・base のブランチ名・base と head の SHA (`<baseRefOid>`・`<headRefOid>`) を取って記録する。以降の secret の判定・差分・ファイルの読解・Step 4 の投稿は、すべてこの SHA に対して行う。
-- head の commit が手元に無ければ `git fetch origin <base> pull/<pr>/head` で取る。比較の起点は `git merge-base origin/<base> <headRefOid>` の SHA (`<merge-base>`) で一度決め、`git diff --name-status -M <merge-base> <headRefOid>` で secret を判定してから、同じ 2 つの SHA で `git diff <merge-base> <headRefOid> -- ':(top)' ':(top,exclude)<path>'` の差分を取る。ファイルは `git show <headRefOid>:<path>` で読む (作業ツリーの内容と行番号は PR と食い違いうる)。
-- fetch できないとき (read-only の sandbox 等)・PR が作業ツリーとは別のリポジトリのものであるとき・PR が merge 済みのとき (base が head を含むので、上の比較は空になる) は、GitHub の API で読む。secret の判定と差分は、`gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --slurp` で 2 回取る。`--jq` はページごとに評価され、`--slurp` も途中のページで失敗すると取得済みの分を閉じた配列で出すので、各回は 1 回の shell の実行の中で、応答をファイルではなく shell の変数に入れ、`gh` が失敗したら何も出さずに止め、全ページのレコードの合計件数を確かめてから `jq` で出す。この API は 3,000 件までしか返さないので、3,000 件に達したら判定が完全でないので差分を出さずに報告する。1 回目は件数と、各レコードの `filename` と `previous_filename` (rename の元のパス) の組だけを出して secret を判定する。2 回目は、全レコードの組の集合が 1 回目と同じで、取得の後の SHA の確認 (この項の末尾) も通ったときだけ、secret と判定した組を除いて `patch` を出し、違えば何も出さずに 1 回目からやり直す (2 回の取得の間に足されたファイルや rename を、判定せずに出さないため)。`patch` が無いレコード (大きい差分・バイナリ) は読めなかったと報告する。ファイルは、`gh api 'repos/<owner>/<repo>/git/trees/<headRefOid>?recursive=1'` で path・mode・blob の SHA を取り、secret と判定したレコードの両方のパス・symlink (mode `120000`) を除いて `gh api -H 'Accept: application/vnd.github.raw+json' repos/<owner>/<repo>/git/blobs/<sha>` で読む (Contents API は repo の中を指す symlink にリンク先の中身を返す)。応答の `truncated` が true なら、一覧に無いファイルは読めなかったと報告する。files API は SHA を固定できないので、取得の前後に `gh pr view <pr> -R <owner>/<repo> --json headRefOid,baseRefOid` が記録した値のままであることを確かめ (base が進んでも差分は変わる)、変わっていれば新しい値を記録して取得からやり直す。
-- lint / test は、作業ツリーが `<headRefOid>` で未 commit の変更も無いときだけ回す。それ以外では、作業ツリーで回しても PR の結果にならないので回さず、実行しなかったと報告する。
+- `gh pr view <pr> --json author,body,baseRefOid,headRefOid,statusCheckRollup` で、作成者・説明・CI の状態・base の SHA (`<base>`)・head の SHA (`<head>`) を取って記録する。以降の secret の判定・差分・ファイルの読解・Step 4 の投稿は、すべてこの SHA に対して行う。
+- `git fetch origin <base> pull/<pr>/head` で取り、比較の起点を `git merge-base <base> <head>` の SHA (`<merge-base>`) で一度決める (base のブランチと比べると、merge 済みや stacked の PR で差分が変わる)。`git diff --name-status -M <merge-base> <head>` で secret を判定してから、同じ 2 つの SHA で `git diff <merge-base> <head> -- ':(top)' ':(top,exclude)<path>'` の差分を取る。ファイルは `git show <head>:<path>` で読む (作業ツリーの内容と行番号は PR と食い違いうる)。
+- PR が `origin` と別のリポジトリのものなら (`origin` が fork のときを含む)、`gh repo clone <owner>/<repo> <dir> -- --bare --filter=blob:none` で一時ディレクトリに取り、前項の git を `git -C <dir>` で行う。終わったら `<dir>` を消す。fetch も clone もできず、`<base>` か `<head>` の commit が手元にも無ければ (`git cat-file -e <sha>`)、読めなかったと報告して止まる。
+- lint / test は、作業ツリーが `<head>` で未 commit の変更も無いときだけ回す。それ以外では、作業ツリーで回しても PR の結果にならないので回さず、実行しなかったと報告する。
 
 未 commit の変更が無ければ、base ブランチとの差分を対象にし、手順 1〜3 と同じく `git diff --name-status -M origin/<base>...HEAD` で secret を判定してから `git diff origin/<base>...HEAD -- ':(top)' ':(top,exclude)<path>'` で取得する。three-dot にするのは、merge-base から比べて base 側だけで進んだ変更を混ぜないため。`origin/<base>` は呼び出し元が指定した base で、指定が無ければ現在のブランチの PR の base (`gh pr view --json baseRefName`)、PR も無ければ `origin/HEAD` を使う。どちらの差分も無ければ、レビュー対象を確認事項として呼び出し元に返す。
 

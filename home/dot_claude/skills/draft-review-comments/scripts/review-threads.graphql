@@ -1,0 +1,21 @@
+query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
+  viewer { login }
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $number) {
+      id headRefOid baseRefName author { login } body
+      reviews(states: PENDING, first: 5) {
+        nodes { id body comments(first: 100) { pageInfo { hasNextPage } nodes { id path line startLine body } } }
+      }
+      reviewThreads(first: 50, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          id isResolved isOutdated path diffSide line startLine originalLine originalStartLine
+          comments(first: 100) {
+            pageInfo { hasNextPage endCursor }
+            nodes { id fullDatabaseId state author { login } body createdAt url }
+          }
+        }
+      }
+    }
+  }
+}

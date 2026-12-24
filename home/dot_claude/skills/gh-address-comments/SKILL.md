@@ -22,7 +22,7 @@ Find the PR, collect its review comments with `gh`, address them with the review
 
 ### Step 2: Fetch all comments
 
-Review threads, with their replies and resolved / outdated state (REST does not return the state): run the GraphQL query in section 1 of the draft-review-comments skill (`../draft-review-comments/SKILL.md`; read only that section here). Its `--jq` filter masks the comments on secret files (AGENTS.md「安全」), whose bodies can carry the file's values in a quote or a suggestion. Fetch a masked comment alone only after you have judged from its path that the file is not a secret file; otherwise leave it out of Steps 3–6 and record it in the ledger as not read.
+Review threads, with their replies and resolved / outdated state (REST does not return the state): run the GraphQL query in section 1 of the draft-review-comments skill (`../draft-review-comments/SKILL.md`; read only that section here). Its filter masks the comments on secret files (AGENTS.md「安全」), whose bodies can carry the file's values in a quote or a suggestion. Fetch a masked comment alone only after you have judged from its path that the file is not a secret file; otherwise leave it out of Steps 3–6 and record it in the ledger as not read.
 
 Review summaries and general PR comments:
 
@@ -34,10 +34,10 @@ gh api repos/{owner}/{repo}/issues/<pr>/comments --paginate --jq '.[] | {id, aut
 ### Step 3: Understand each comment's intent
 
 - Read the whole thread, the code it points at, and the PR description; an outdated thread may still apply to the current code, so check it there.
-- Work out why the reviewer is asking, not only what the words say: read the reviewer's other comments on this PR and their recent review comments in the repository to learn their concerns, design principles and preferred wording:
+- Work out why the reviewer is asking, not only what the words say: read the reviewer's other comments on this PR and their recent review comments in the repository (go on with `&page=2` when the first page has few) to learn their concerns, design principles and preferred wording:
 
   ```bash
-  gh api 'repos/{owner}/{repo}/pulls/comments?sort=created&direction=desc&per_page=100' --jq '<the def secret of the Step 2 query> .[] | select(.user.login == "<login>" and (.path | secret | not)) | {path, body, html_url}'
+  gh api 'repos/{owner}/{repo}/pulls/comments?sort=created&direction=desc&per_page=100' --jq "$(cat <draft-review-comments>/scripts/mask-secret-files.jq) mask_secret_files | .[] | select(.user.login == \"<login>\") | {path, body, html_url}"
   ```
 
 - Address the underlying concern: the fix covers every place within the PR's purpose where the same reason holds, including code the PR did not change; propose other places that share the reason but serve another purpose (AGENTS.md「依頼の解釈」).
@@ -70,6 +70,6 @@ Re-fetch the comments and match every one, resolved threads included, against th
 - Resolve review threads or post replies only when the user asks. Publish replies only when the user asks to send them (「送信して」「submit して」) or agrees to your proposal to post the reply texts you have shown. Any other request for replies (「コメントに返信して」「どう対応したか書いておいて」), and any that says ドラフト or draft whatever its verb, goes into the user's pending review, left unsubmitted (section 6 of the draft-review-comments skill).
 - Publish one reply per command, with the body read from a file: `gh api repos/{owner}/{repo}/pulls/<pr>/comments/<first-comment-id>/replies -F body=@<reply-file> --jq '{id, html_url}'` (the `fullDatabaseId` of the thread's first comment; the response also carries `diff_hunk`, so print only the fields you need). It fails with 422 while the user has a pending review on the PR: put the replies into that review instead, and submit it (section 6 of the draft-review-comments skill) only if it holds nothing but the replies the user asked to send; otherwise ask first, because submitting publishes the user's other drafts too.
 - A general PR comment or a review summary has no thread, so a reply to it cannot be a draft: show its text in the report, and post it with `gh pr comment <pr> --body-file <reply-file>` only under the same condition as publishing a reply.
-- Resolve a thread with the mutation `resolveReviewThread` and the thread's `id`. After posting or resolving, re-fetch and record the result in the ledger.
+- Resolve a thread with the mutation `resolveReviewThread` (input `threadId`: the thread's `id`); when the request also asks for a reply to it, only after that reply is published, since others see the resolved state at once but not a pending reply. Say in the report that the resolve waits for that, and resolve once the user has you send the replies, without being asked again. After posting or resolving, re-fetch and record the result in the ledger.
 - Before posting or handing over a reply, confirm its claims (always, impossible, fixed) in the code, and run any configuration or command example it gives.
-- Start a reply with the outcome in a sentence or two: what was changed and in which commit on this PR's head (or that the change is not in this PR yet), or why not, and anything left unverified that bears on the reviewer's judgment, so the reader gets the outcome first. When the supporting detail runs longer than a few lines, fold it into `<details>` with a `<summary>` that names it, and leave a blank line after `</summary>` and before and after `</details>`; without them, GitHub does not render the Markdown inside or after the fold.
+- Write a reply as section 5 of the draft-review-comments skill says: one or two sentences that start with the outcome, namely what was changed and in which commit on this PR's head (or that the change is not in this PR yet), or why not, and anything left unverified that bears on the reviewer's judgment. Leave longer detail in the report to the user.

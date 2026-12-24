@@ -1,0 +1,7 @@
+{{- /* 共有 skill の本文を返す (. は skill の名前)。Antigravity は、skill を直接埋め込むとき (preload 等) に 24,000 bytes を超えた末尾を
+      切り捨てるので、超える描画は fail で止める */ -}}
+{{- $body := replace "\r\n" "\n" (include (printf "dot_claude/skills/%s/SKILL.md" .)) -}}
+{{- if gt (len $body) 24000 -}}
+{{-   fail (printf "dot_claude/skills/%s/SKILL.md is %d bytes; Antigravity truncates an embedded skill at 24000 bytes" . (len $body)) -}}
+{{- end -}}
+{{- $body -}}
