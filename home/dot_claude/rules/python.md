@@ -8,7 +8,7 @@ paths:
 The ORM bullets apply only to projects that already use SQLAlchemy.
 
 - Code Style:
-  - Target Python 3.13+ unless the project pins an older version.
+  - Target the newest stable Python that the project's dependencies support, unless the project pins an older version.
   - Without a project formatter / linter configuration, follow PEP 8 with ruff defaults.
   - Suppression syntax, for the cases AGENTS.md「コード」 allows, always naming the rule: `# noqa: <code>` or `per-file-ignores` for ruff, `# pyright: ignore[<rule>]` for pyright, `# ty: ignore[<rule>]` for ty, and `# type: ignore[<code>]` only for mypy (pyright treats any `# type: ignore` as suppressing the whole line).
 - Type Hints: Annotate all function signatures.
@@ -26,7 +26,7 @@ The ORM bullets apply only to projects that already use SQLAlchemy.
   - Store JSON with the dialect-native type (`JSON().with_variant(JSONB(), "postgresql")`), never as `str`; model list-valued data as a child table with a `ForeignKey`, not a JSON array.
   - Store timestamps tz-aware in UTC with the library `TIMESTAMP` type.
   - Keep value conditions (enum members, ranges, length limits) in Python, and do not copy them into the schema as CHECK constraints, native enums or column lengths (each change would need a migration).
-- Abstractions: Add a typing.Protocol or abc.ABC base only in the cases AGENTS.md「コード」 allows, not only so that tests can swap in a fake. Use one form consistently within the repository: the one it already uses, or Protocol in a repository with neither.
+- Abstractions: Add a typing.Protocol or abc.ABC base only in the cases the code-design rule allows for interfaces, not only so that tests can swap in a fake. Use one form consistently within the repository: the one it already uses, or Protocol in a repository with neither.
 - Layout:
   - Put pydantic `BaseModel` subclasses in the package's `models.py` and keep module-level logic (functions, factories, compiled regexes) out of that file; methods and properties that derive values from a model's own fields belong on the model, except conversions specific to one consumer. Put `Protocol` / ABC bases in `base.py`; use the same file layout in every package.
   - Create a package directory only when it holds at least two modules; a single module stays a `.py` file.

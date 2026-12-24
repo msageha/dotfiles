@@ -27,8 +27,8 @@ dotfiles を [chezmoi](https://www.chezmoi.io/) で管理するリポジトリ�
 - `home/.chezmoidata.toml` はテンプレート共有データの単一ソースで、値を他のファイルに複製しない。各キーの用途と読み手は同ファイルのコメントにある。
 - bash / zsh で共有する環境変数・PATH・ツール統合は `dot_config/shell/` (`env.sh`・`integrations.sh`) に書く。
   Agent 用の環境変数を出す `dot_config/shell/agent-env.sh.tmpl` は、Claude Code の SessionStart hook も読む (`docs/agent-shell.md`)。
-- `tests/install` (install スクリプトの関数をスタブで検査) と `tests/docker` (`mise.toml` のバリアント表と CI matrix の一致) は、apply 済みの環境に依存しないので pre-push hook で回す。
-  `tests/files` は apply 後の `$HOME` を検査するので、git hook では回らず、`mise run test` (`bats -r tests/`。3 つ全てを回す) で回る (worktree での手順は「source の編集」)。
+- `tests/install` (install スクリプトの関数をスタブで検査)・`tests/docker` (`mise.toml` のバリアント表と CI matrix の一致)・`tests/claude-hooks` (checkout から描画した Claude Code の設定の hook に、コマンドの文字列を渡して判定を検査) は、apply 済みの環境に依存しないので pre-push hook で回す。
+  `tests/files` は apply 後の `$HOME` を検査するので、git hook では回らず、`mise run test` (`bats -r tests/`。全てを回す) で回る (worktree での手順は「source の編集」)。
 
 ## chezmoi data のフラグ
 
@@ -50,7 +50,7 @@ dotfiles を [chezmoi](https://www.chezmoi.io/) で管理するリポジトリ�
 
 - 変更後は `mise run pre-commit` → `mise run pre-push` → `mise run test` を通す。worktree で編集したときは、`mise run test` の代わりに「source の編集」の手順で対象の `tests/files` を回す。
   commit / push を頼まれていて、対応する git hook (次項) が入っている checkout (`git rev-parse --git-path hooks` の下にある) では、`mise run pre-commit` / `mise run pre-push` を事前に重ねず hook に任せる。push の hook は push する commit ではなく作業ツリーを検査するので、push で任せるのは作業ツリーが push する commit と同じときだけで、違うときは push する commit を checkout した作業ツリーで `mise run pre-push` を回す。`tests/files` を回す hook は無いので、その検査 (`mise run test`。worktree では上の手順) は事前に済ませる。
-- prek の git hook は、commit 時に lint / format を、push 時に管理対象のテンプレートの描画 (`chezmoi-dry-run` hook。`.chezmoiignore` で外れる target は描画しない) と `tests/install` / `tests/docker` の bats を回す (`.pre-commit-config.yaml` の `default_stages` と `stages`)。
+- prek の git hook は、commit 時に lint / format を、push 時に管理対象のテンプレートの描画 (`chezmoi-dry-run` hook。`.chezmoiignore` で外れる target は描画しない) と、apply に依存しない bats を回す (`.pre-commit-config.yaml` の `default_stages` と `stages`)。
   `mise run pre-push` は同じ hook を作業ツリーに対して回す。
 - テンプレートの描画確認は `chezmoi-dry-run` hook (既定の source ではなく、push しようとしている checkout を描画する) で行う。
   この hook は diff を出さないので、差分の範囲は `chezmoi status` (内容を出さず、status と path だけを出す) で確かめる。
@@ -76,4 +76,4 @@ secret の扱いは共通規約の「安全」節に従う。
 ## LLM エージェント指示文
 
 LLM エージェントの指示文 (共通規約・各ツールの AGENTS.md / CLAUDE.md / GEMINI.md と補足・rules・skills・サブエージェント) と各ツールの設定を編集・レビューする前に、`docs/agent-instructions.md` (各ツールへの配り方・コードから読み取れない契約・サイズ予算) と `dot_claude/rules/agent-config.md` (編集の規範) を読む。
-source は `dot_config/agents/`・`dot_claude/`・`dot_codex/`・`dot_gemini/`・`dot_grok/`・`dot_agents/`・`modify_private_dot_claude.json`・`.chezmoitemplates/{agents,codex,gemini,grok}/`・`.chezmoitemplates/claude.json`・`.chezmoidata.toml` の `[agents]` / `[codex]` にある。
+source は `dot_config/agents/`・`dot_claude/`・`dot_codex/`・`dot_gemini/`・`dot_grok/`・`dot_agents/`・`modify_private_dot_claude.json`・`.chezmoitemplates/{agents,claude-hooks,codex,gemini,grok}/`・`.chezmoitemplates/claude.json`・`.chezmoidata.toml` の `[agents]` / `[codex]` にある。

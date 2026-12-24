@@ -1,6 +1,6 @@
 ---
 name: clear-writing
-description: "Writes or revises explanatory Japanese prose of several paragraphs that people read, as a deliverable the request asks for (a file, PR, issue, or a draft to be shared from chat; e.g. report documents, PR descriptions, issues, docs, design docs, articles), so that a reader new to the content understands it in one reading (「わかりやすく書いて」「読みやすく直して」「文章を推敲して」). Not for answers or work reports addressed to the user, code, or instructions that define an agent's behavior (AGENTS.md, skills, prompts). When the request also creates a document or changes its structure, also use the document skill that fits (documentation-writer, design-doc) where available; for book or article manuscripts, also use japanese-tech-writing where available."
+description: "Writes or revises explanatory Japanese prose of several paragraphs that people read, as a deliverable the request asks for (a file, PR, issue, or a draft to be shared from chat; e.g. report documents, PR descriptions, issues, docs, design docs, articles), so that a reader new to the content understands it in one reading (「わかりやすく書いて」「読みやすく直して」「文章を推敲して」). Not for answers or work reports addressed to the user, PR review comments (use draft-review-comments), code, or instructions that define an agent's behavior (AGENTS.md, skills, prompts). When the request also creates a document or changes its structure, also use the document skill that fits (documentation-writer, design-doc) where available; for book or article manuscripts, also use japanese-tech-writing where available."
 argument-hint: "[file path or the text to write or revise]"
 ---
 
@@ -16,8 +16,9 @@ AI が書いた文章に多い定型句や画一的な構成は、要点を埋�
 
 ## 書く前に決める
 
-- 読み手が誰かと、読み手に伝えることを、自分のために一文にまとめる (文書に載せる必要はない)。依頼に書かれていなければ、原文・既存の資料・コードから決める。それでも成果物の方向が変わるほど決まらないときだけユーザーに確認し、ほかは根拠のある推定で進める。
+- 読み手が誰かと、読み手がそれを読んで何を判断・実行するかを、自分のために一文にまとめ (文書に載せる必要はない)、それに効かない事実は載せない。依頼に書かれていなければ、原文・既存の資料・コードから決める。それでも成果物の方向が変わるほど決まらないときだけユーザーに確認し、ほかは根拠のある推定で進める。
 - 読み手の判断や操作に要る事実 (手順の前提・条件・数値等) を確かめられなければ、推測で埋めず、確かめられた部分まで書いて、何が足りないかをユーザーに伝える。
+- 書き手の名前で公開する文章 (ブログ記事等) では、その人の過去の文章を数本読み、文体・見出しの付け方・締め方を合わせる。
 - 見出しには、その節の結論か扱う対象を書き、見出しだけを順に読めば内容の流れが分かるようにする (「背景」「について」だけで済ませない)。結論に条件が付く節では、条件を落とした結論を見出しにしない。条件も含めて短く書けるならそうし (「管理者だけが申請を承認できる」)、収まらなければ扱う対象を見出しにする。条件の消えた見出しは本文より強い主張として読まれる。
 - 節や段落の長さは、読み手にとっての重要さと説明に要る量で決め、それが違う節を同じ文数・同じ構成にそろえない。そろえると、読み手は重要な箇所と軽い箇所を区別できない。
 
@@ -26,7 +27,7 @@ AI が書いた文章に多い定型句や画一的な構成は、要点を埋�
 - 先に、隣の読み手に口頭で説明するつもりで、何がどうなり、なぜ、どんな場合かを組み立てる。そのうえで重複・前置き・回りくどい修飾を削り、主体・動作・因果・比較対象・条件は残す。語だけを削った文は、読み手が意味を補わないと読めない。
 - 削っても長すぎるなら、語を削り続けず、主題から外れる話題や重複する補足を省くか、別の節へ移す。読み手に要る情報は省かない。
 - 結論から書く。冒頭に、主題の理解に要らない一般論・時代背景・「本稿では〜を解説する」のような予告を置かない。結論を理解するのに要る背景は残す。
-- 抽象的な語や「〜の実現に寄与する」のような名詞を連ねた言い方のせいで、その文だけでは誰が何をするか、どの条件で何が起きるかが分からないなら、実際に起きることとその条件に書き直す。書き直す内容は、資料・コード・原文で確かめたものに限る。確かめられないなら、元の語のまま残すか、何を確かめれば書けるかを伝える。分野の標準用語は言い換えず、要るなら説明を添える。
+- 抽象的な語や「〜の実現に寄与する」のような名詞を連ねた言い方のせいで、その文だけでは誰が何をするか、どの条件で何が起きるかが分からないなら、実際に起きることとその条件に書き直す。書き直す内容は、資料・コード・原文で確かめたものに限る。確かめられないなら、元の語のまま残すか、何を確かめれば書けるかを伝える。分野の標準用語は言い換えず、要るなら説明を添える。「一部の」「いくつかの」でぼかさず、該当するものを名指しする。
 - 書き手が思いついたたとえや呼び名のうち、読み手が何を指すか特定できないものは、対象の名前か実際の動作で書く。読み手が知らないと考えられる専門用語は、初出で何をするものかを短く添える。
 
 ## 文と段落の組み立て
@@ -40,7 +41,7 @@ AI が書いた文章に多い定型句や画一的な構成は、要点を埋�
 - 名詞の前に長い修飾を重ねず、述語を持つ文に書き直して、頭から順に読める語順にする。修飾語は修飾する語の近くに置き、主語と述語を離さない。
 - 「の」が続いてどの語にかかるかを追いにくい句、長く続く漢字の塊、硬い指示語 (「当該」「上記」) は、助詞や動詞を使った言い方に書き直す。「することができる」は「できる」にする。
 - 対比・限定・根拠を担わない前置きや留保 (「〜という観点において」「重要なのは」「基本的に」) は外す。
-- 確信の度合いは根拠に合わせて書き分ける。断定できることは断定し、推定・未確認はそうと書く。読み手の判断が変わる箇所では、確かめた事実か、決まったことか、提案かも分かるように書く。語尾の「〜と思われます」を全体に散らすと、どこが確かなのかが分からなくなる。
+- 確信の度合いは根拠に合わせて書き分ける。断定できることは断定し、推定・未確認はそうと書く。読み手の判断が変わる箇所では、確かめた事実か、決まったことか、提案かも分かるように書く。査読前の論文を根拠にするときはその旨を添え、「」の引用には原文どおりの文だけを入れる。語尾の「〜と思われます」を全体に散らすと、どこが確かなのかが分からなくなる。
 - ダッシュやスラッシュで文をつながず、読点・句点で区切る。本文で読む必要がある条件や説明を括弧に入れない。括弧の中は読み飛ばされやすい。
 
 ## 見直す

@@ -1,0 +1,59 @@
+---
+paths:
+  - "**/*.py"
+  - "**/*.ts"
+  - "**/*.go"
+  - "**/*.sh"
+  - "**/*.yml"
+  - "**/*.tf"
+  - "**/*.yaml"
+  - "**/*.tsx"
+  - "**/*.js"
+  - "**/*.jsx"
+  - "**/*.mjs"
+  - "**/*.cjs"
+  - "**/*.mts"
+  - "**/*.cts"
+  - "**/*.astro"
+  - "**/*.vue"
+  - "**/*.svelte"
+  - "**/*.css"
+  - "**/*.scss"
+  - "**/*.html"
+  - "**/*.dart"
+  - "**/*.swift"
+  - "**/*.kt"
+  - "**/*.java"
+  - "**/*.rs"
+  - "**/*.rb"
+  - "**/*.cs"
+  - "**/*.c"
+  - "**/*.cc"
+  - "**/*.cpp"
+  - "**/*.h"
+  - "**/*.hpp"
+  - "**/*.cxx"
+  - "**/*.hxx"
+  - "**/*.sql"
+  - "**/*.toml"
+  - "**/*.tmpl"
+  - "**/*.bash"
+  - "**/*.zsh"
+  - "**/*.bats"
+  - "**/*.fish"
+  - "**/*.ps1"
+  - "**/*.jq"
+  - "**/*.psm1"
+  - "**/*.psd1"
+  - "**/*.schema.json"
+  - "**/Dockerfile*"
+  - "**/Makefile"
+---
+# Comments, Docstrings and Descriptions
+
+- Content: In comments (IaC, CI configuration and Dockerfiles included) and docstrings, write only what the code itself does not show: why the obvious alternative was not taken, constraints, invariants, exceptions raised, what the caller must ensure, the ground for suppressing a lint rule. Do not restate the code or a name, do not add comments that only title a part of the file, and after giving a reason do not go on to explain what the code shows. A docstring that states a contract may open with a one-line summary.
+- Descriptions: In CLI help, field descriptions and task descriptions, write the meaning from the user's side and the constraints that types and defaults cannot express, not the processing steps or internal class names.
+- Language: Write in the language the existing code uses consistently. Where there is none, write what people read (comments, docstrings, CLI help, field descriptions) in Japanese, and exception messages and logs in English.
+- Current code only: Write sentences that hold for the code as it is now and that a reader without the development context understands, explaining a project-specific term where it first appears. Leave out the history of changes, earlier behavior, project phases, the course of verification, values measured and names coined during development, and the names of things the code does not handle (targets you tried, repositories you used as a model), both in comments and in the values you add to the code (such as search patterns), because they go stale unnoticed. Notices a license requires stay.
+- Grounds: Do not cite the repository's own PRs, issues or internal discussions as the reason; write the constraint they point to ("<event> can occur, so <handling>", not "<event> was reported in #<number>"). Where code works around the behavior of an external tool, the comment may name the version you checked and the condition for removing the workaround (such as an upstream issue).
+- Last check: Before finishing, read each comment and each document sentence the diff adds, and delete those for which you cannot say what the reader would get wrong without them.

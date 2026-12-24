@@ -1,0 +1,8 @@
+{{- /* 共有 skill の内容を返す (. は skill の名前)。Antigravity は、skill を直接埋め込むとき (preload 等) に 24,000 bytes を超えた末尾を
+      切り捨てるので、超える描画は fail で止める。上限は frontmatter を含まない本文に掛かる */ -}}
+{{- $skill := replace "\r\n" "\n" (include (printf "dot_claude/skills/%s/SKILL.md" .)) -}}
+{{- $body := regexReplaceAll "(?s)\\A---\\n.*?\\n---\\n" $skill "" -}}
+{{- if gt (len $body) 24000 -}}
+{{-   fail (printf "The body of dot_claude/skills/%s/SKILL.md is %d bytes; Antigravity truncates an embedded skill at 24000 bytes" . (len $body)) -}}
+{{- end -}}
+{{- $skill -}}

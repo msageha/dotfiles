@@ -7,6 +7,8 @@
   analytics / otel.metrics_exporter は外部送信を止める (otel のログ・トレースは既定で none)。
   check_for_update_on_startup は自己更新を止める。版は mise の global config (Windows は install/windows/coding_agent.ps1) で固定し、
   Renovate が公開から 7 日の猶予を経て上げる。
+  omit_skill_descriptions は、skill の一覧に description を載せる指定。Codex 0.176.0 以降は省くのが既定で、省くと、description に
+  書いた起動条件と、似た skill の使い分けが model に届かない (`codex debug prompt-input` で確かめられる)。
 */ -}}
 {{- $worksSrc := joinPath .chezmoi.homeDir "Works" "src" -}}
 {{- $chezmoiSrc := joinPath .chezmoi.homeDir ".local" "share" "chezmoi" -}}
@@ -29,6 +31,9 @@ network_access = true
 
 [agents]
 max_concurrent_threads_per_session = 6
+
+[features]
+omit_skill_descriptions = false
 
 [analytics]
 enabled = false

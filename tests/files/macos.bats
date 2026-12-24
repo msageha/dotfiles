@@ -22,7 +22,7 @@ function assert_brew_installed() {
     local package
     for package in "$@"; do
         echo "Checking ${package}"
-        echo "${installed}" | grep -qx "${package}"
+        grep -qx "${package}" <<<"${installed}"
     done
 }
 
