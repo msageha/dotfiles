@@ -46,7 +46,7 @@ description = "全ファイルに pre-commit の hook を実行する (CI の pr
 run = "prek run --all-files --skip no-commit-to-branch"
 
 [tasks.pre-push]
-description = "push 時の検査 (管理対象のテンプレートの描画、tests/install と tests/docker の bats) を回す"
+description = "push 時の検査 (管理対象のテンプレートの描画と、apply に依存しない bats) を回す"
 run = "prek run --all-files --hook-stage pre-push"
 
 [tasks.test]

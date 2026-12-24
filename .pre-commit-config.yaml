@@ -108,10 +108,10 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-push]
-      - id: bats-install
-        name: Run bats tests for install scripts and Docker variants
+      - id: bats
+        name: Run bats tests that do not depend on chezmoi apply
         language: system
-        entry: mise exec bats -- bats -r tests/install tests/docker
+        entry: mise exec bats chezmoi -- bats -r tests/install tests/docker tests/claude-hooks
         pass_filenames: false
         always_run: true
         stages: [pre-push]
