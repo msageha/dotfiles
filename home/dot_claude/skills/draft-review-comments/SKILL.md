@@ -91,7 +91,7 @@ gh api graphql --paginate -F owner=<owner> -F repo=<repo> -F number=<pr> -F quer
 - 書き換え・削除の前に、今の本文をファイルに控える。
 - review の本文 (総評) は、API で入れても画面の送信欄に出ず、ユーザーが画面から submit すると空に置き換わる。空で作った本文には後から足せない。落とせない指摘は行コメントに置き、総評は送信欄に貼る文面として報告にも書く。
 - 操作の後に 1 の query で読み直し、PENDING のままで、文面と行が意図どおりかを確かめる。
-- 送信 (頼まれたときだけ): pending review の全コメントが一度に公開されるので、直前に 1 の query で読み直し、今回の依頼が送るよう求めていない下書き (approve だけを頼まれたときに前から残っていたもの、依頼の後に増えたもの等) が混ざっていれば、送らずに報告する。8 の報告から head か CI の結果が変わっていれば、所見と `event` を確かめ直し、どちらかが変わるなら送らずに報告する。`event` は、ユーザーが指定した種類か、8 で報告した種類 (`APPROVE`・`COMMENT`・`REQUEST_CHANGES`) にし、どちらも無いときと、PR の作成者がユーザー自身のときは `COMMENT` にする。`-F body=@<body-file>` は総評があるときだけ付ける (空の本文を渡すと、入れておいた総評が消えうる)。`gh pr review` は既存の pending review を指定できないので使わない。
+- 送信 (頼まれたときだけ): pending review の全コメントが一度に公開されるので、直前に 1 の query で読み直し、今回の依頼が送るよう求めていない下書き (approve だけを頼まれたときに前から残っていたもの、依頼の後に増えたもの等) が混ざっていれば、送らずに報告する。8 の報告から head か CI の結果が変わっていれば、所見と `event` を確かめ直し、どちらかが変わるなら送らずに報告する。`event` は、ユーザーが指定した種類か、8 で報告した種類 (`APPROVE`・`COMMENT`・`REQUEST_CHANGES`) にし、どちらも無ければ `COMMENT` にする。自分の PR には `APPROVE` と `REQUEST_CHANGES` を送れないので、指定されたら、別の種類に替えて送らずに報告する。`-F body=@<body-file>` は総評があるときだけ付ける (空の本文を渡すと、入れておいた総評が消えうる)。`gh pr review` は、既存の pending review も、確かめた head の SHA も指定できないので使わない。pending review が無いまま approve だけを送るなら、上の作成の API に `commit_id` と `event` (`APPROVE`) を渡す。
 
   ```bash
   gh api graphql -f id=<review-id> -f event=<event> -F body=@<body-file> -f query='mutation($id: ID!, $event: PullRequestReviewEvent!, $body: String) { submitPullRequestReview(input: {pullRequestReviewId: $id, event: $event, body: $body}) { pullRequestReview { state body url } } }'

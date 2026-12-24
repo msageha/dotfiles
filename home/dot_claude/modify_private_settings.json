@@ -100,9 +100,9 @@
 {{- end }}
   "permissions": {
 {{- /* python / node / xargs / timeout / env / source / rm / curl は許可プロンプトの大半を占めるため、危険度より効率を優先して許可する
-       (rm は、危険な再帰削除を PreToolUse hook (claude-hooks/block-dangerous-bash.jq) が止める前提。hook を置かない Windows と、この allow を読むが
-       hook は動かさない Grok では止まらない)。sh / bash / zsh / fish は `bash -c '…'` で hook を
-       素通りさせるため、secret に触る fnox / security / gpg / aws-vault とともに許可しない。
+       (rm は、危険な再帰削除を PreToolUse hook (claude-hooks/check-bash.jq) が止める前提。hook を置かない Windows と、この allow を読むが
+       hook は動かさない Grok では止まらない)。sh / bash / zsh / fish は、hook が中を読まない
+       スクリプトも動かすため、secret に触る fnox / security / gpg / aws-vault とともに許可しない。
        auto mode では wildcard 付きの interpreter の allow は無視され classifier が判定する (default / acceptEdits では効く)。
        パスや環境変数の値の違いは `*` でまとめる (`*` は空白を含む任意の文字列に一致し、`VAR=* cmd` は `VAR=x PATH=/evil cmd` も通すが許容する)。
        先頭の `*` (その文字列を含む任意のコマンドに一致) と、`bash` とスクリプトパスの間の `*` (`bash -c '…' path` に一致) は使わない */}}
@@ -450,7 +450,7 @@
       }
     ],
 {{- /* PreToolUse の hook は、適用先にファイルとして置かず、設定に埋め込む。ファイルは許可している rm で消せるため。
-       Bash の 2 つは、検査できなかったコマンドを通さないよう `onFailure` で止める。並列の作業で負荷が高いと起動だけで数秒かかり、
+       Bash の hook は、検査できなかったコマンドを通さないよう `onFailure` で止める。並列の作業で負荷が高いと起動だけで数秒かかり、
        時間切れも失敗として扱われるので、timeout を長く取る。`cd /` は、作業ディレクトリの mise.toml を trust していないと mise の shim の
        jq が失敗するため */}}
     "PreToolUse": [
@@ -459,13 +459,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": {{ include ".chezmoitemplates/claude-hooks/block-dangerous-bash.jq" | replace "'" "'\\''" | printf "cd / && jq -c '%s'" | toJson }},
-            "timeout": 60,
-            "onFailure": "block"
-          },
-          {
-            "type": "command",
-            "command": {{ include ".chezmoitemplates/claude-hooks/ask-ssh.jq" | replace "'" "'\\''" | printf "cd / && jq -c '%s'" | toJson }},
+            "command": {{ include ".chezmoitemplates/claude-hooks/check-bash.jq" | replace "'" "'\\''" | printf "cd / && jq -c '%s'" | toJson }},
             "timeout": 60,
             "onFailure": "block"
           }

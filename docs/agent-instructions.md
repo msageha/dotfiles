@@ -54,7 +54,7 @@
   hooks 配列の部分マージは脆いため、意図して置き換えている。
   `autoMode` は、Claude Code の `/auto-mode-setup` や `/permissions` が適用先へ直接書くので、適用先の値を残す。
   chezmoi は modify-template の target では上書きの確認を出さないので、ほかの値を適用先だけで変えると (`/plugin`・`/config` 等)、apply で何も言わずに元へ戻る。`chezmoi status` の `MM` で気付ける。
-  危険な削除などを止める hook と `ssh` の承認を求める hook の本体は、jq のプログラム `.chezmoitemplates/claude-hooks/*.jq` で、template が設定に埋め込む。
+  Bash のコマンドを検査する hook (危険な削除などを止め、`ssh` の承認を求める) の本体は、jq のプログラム `.chezmoitemplates/claude-hooks/check-bash.jq` で、template が設定に埋め込む。
 - user settings は sandbox を無効にしている。会社アカウント (`~/.claude`) では server-managed settings が sandbox を有効にし、user settings より優先される。`claude-private` には managed settings が無く、この user settings の既定のまま無効で動く。
   managed settings の `permissions.deny` は、user settings の allow では通せない ([公式 permissions](https://code.claude.com/docs/en/permissions#settings-precedence))。
   sandbox が無効だと、`permissions.deny` の `Read` は Claude Code 自身が判定する読み取り (file tool・解析できる Bash のファイル操作 (`cat` 等)・redirect 等) にだけ効き、ファイルを自分で開く python / node 等の子プロセスには効かない ([公式 permissions](https://code.claude.com/docs/en/permissions#what-read-and-edit-rules-cover))。
@@ -145,7 +145,7 @@
   対象は分割した 3 ファイルと、workspace の常時有効な rule として読まれる repo 直下の `AGENTS.md`。
 - Antigravity の global と always_on の rule は、全体で 20,000 tokens の予算を共有する。超過すると、大きいファイルから順に path と description だけの pointer に格下げされ、共通規約が本文として読まれなくなる。
   token の数え方は公式 docs に無いので、日本語 1 文字 (3 bytes) を 1 token と置き、上の 4 ファイルの合計 bytes の 1/3 が 20,000 以下になるようにする。
-- Antigravity は、skill の本文を直接埋め込むとき (preload 等) に 24,000 bytes で末尾を切り捨てる ([公式 skills](https://antigravity.google/docs/skills))。Antigravity に配る共有 skill は `.chezmoitemplates/gemini/skill-body` を通して include し、超えたら描画を fail で止める。
+- Antigravity は、skill の本文 (frontmatter を除く) を直接埋め込むとき (preload 等) に 24,000 bytes で末尾を切り捨てる ([公式 skills](https://antigravity.google/docs/skills))。Antigravity に配る共有 skill は `.chezmoitemplates/gemini/skill-body` を通して include し、超えたら描画を fail で止める。
 - Codex は project doc (repo root から作業ディレクトリまでの AGENTS.md の連結) を `project_doc_max_bytes` (既定 32 KiB) で切り詰める。`~/.codex/AGENTS.md` は切り詰めの対象外。ただし Codex (0.172 で確認) は、global を含む指示文の合計がこの値を超えると warning (`Combined user instructions use <N> bytes ...`) を出す。共通規約と Codex の補足の合計は既定値を超えるので、`codex exec` の出力を含めて session ごとに出るが、切り詰めを示すものではない。
 - Grok は指示文のファイルを全文読み込み、上限も切り詰めも無い ([公式 project rules](https://docs.grok.com/build/features/project-rules))。同梱の `~/.grok/README.md` にある 1 ファイル 10,000 文字の上限は、公式 docs に合わないので根拠にしない。
 - 残りの余裕は描画した bytes で測る (`wc -c` は LANG に依らず bytes を数え、`wc -m` は locale 依存)。

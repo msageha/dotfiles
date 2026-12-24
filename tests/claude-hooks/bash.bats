@@ -69,6 +69,8 @@ function assert_decision() {
 
 @test "[claude-hooks] bash - rm of project names and of single files is left to the permission rules" {
     assert_decision none 'rm -rf build dist/assets'
+    assert_decision none 'rm -rf build > /dev/null'
+    assert_decision none 'find . -name cache -exec rm -rf {} \; -o -path /usr/local'
     assert_decision none 'rm -rf "$TMPDIR/work"'
     assert_decision none 'rm ~/notes.txt'
     assert_decision none 'rm -f /usr/local/bin/tool'
@@ -80,6 +82,7 @@ function assert_decision() {
     assert_decision none 'rm -rf /tmp/claude-501/work'
     assert_decision none 'rm -rf /var/folders/ab/cd12/T/work'
     assert_decision none 'rm -rf "/tmp/work" /tmp/other && echo done'
+    assert_decision none 'rm -rf "/tmp/my work"'
 }
 
 @test "[claude-hooks] bash - recursive rm is denied when the text does not settle what it removes under a temporary directory" {
@@ -88,7 +91,6 @@ function assert_decision() {
     assert_decision deny 'rm -rf /tmp/$name'
     assert_decision deny 'rm -rf "/tmp/${name}"'
     assert_decision deny 'rm -rf /tmp/{work,other}'
-    assert_decision deny 'rm -rf "/tmp/my work"'
     assert_decision deny 'rm -rf /tmp/work/../../etc'
     # 末尾の / は、symlink のリンク先まで消す
     assert_decision deny 'rm -rf /tmp/work/'
@@ -148,7 +150,7 @@ function assert_decision() {
 
 @test "[claude-hooks] bash - killall is denied only for macOS system processes" {
     assert_decision deny 'killall Finder'
-    assert_decision deny 'killall cfprefsd'
+    assert_decision deny 'killall Safari cfprefsd'
 
     assert_decision none 'killall node'
 }
@@ -158,6 +160,7 @@ function assert_decision() {
     assert_decision deny 'sqlite3 app.db "drop table users"'
     assert_decision deny 'mysql -e "DROP DATABASE app"'
     assert_decision deny 'dropdb app'
+    assert_decision deny $'psql app <<\'SQL\'\nDROP TABLE users;\nSQL'
 
     assert_decision none 'psql -d app -c "SELECT count(*) FROM users"'
 }
@@ -167,8 +170,9 @@ function assert_decision() {
     assert_decision deny 'true; rm -rf ~/work'
     assert_decision deny 'false || rm -rf ~/work'
     assert_decision deny $'cd ../repo\nrm -rf ~/work'
-    assert_decision deny $'rm \\\n  -rf ~/work'
+    assert_decision deny $'git \\\n  push --force'
     assert_decision deny 'echo "$(rm -rf ~/work)"'
+    assert_decision deny $'cat <<EOF\n$(rm -rf ~/work)\nEOF'
     assert_decision deny 'for d in a b; do rm -rf ~/$d; done'
     assert_decision deny 'if true; then rm -rf ~/work; fi'
     assert_decision deny '{ rm -rf ~/work; }'
@@ -177,24 +181,53 @@ function assert_decision() {
     assert_decision deny 'ls | xargs rm -rf ~/work'
     assert_decision deny '/bin/rm -rf ~/work'
     assert_decision deny '\rm -rf ~/work'
+    assert_decision deny 'timeout "$limit" rm -rf ~/work'
+    assert_decision deny 'find . -name cache -exec rm -rf ~/work \;'
+    assert_decision deny '>/dev/null git reset --hard'
+}
+
+@test "[claude-hooks] bash - a denied operation is found in the text handed to another shell" {
+    assert_decision deny "bash -c 'cd ../repo && rm -rf ~/work'"
+    assert_decision deny 'zsh -lc "git reset --hard"'
+    assert_decision deny 'eval "rm -rf ~/work"'
+    assert_decision deny $'bash <<\'EOF\'\nrm -rf ~/work\nEOF'
+    assert_decision deny $'ssh mzk-nas <<\'EOF\'\nrm -rf /srv/app\nEOF'
+    assert_decision deny "ssh mzk-nas 'cd /srv && sudo rm -rf /srv/app'"
+    # 引用符を入れ子にするために、隣り合う引用で 1 つの引数を組む書き方
+    assert_decision deny "bash -c 'echo '\"'\"'a b'\"'\"'; rm -rf ~/work'"
+
+    assert_decision deny $'cat <<\'EOF\' | ssh mzk-nas bash\nrm -rf /srv/app\nEOF'
+
+    assert_decision none "ssh mzk-nas 'cd /srv/app && rm -rf cache'"
+    assert_decision none $'ssh mzk-nas \'cat > clean.sh\' <<\'EOF\'\nrm -rf /srv/app\nEOF'
 }
 
 @test "[claude-hooks] bash - quotes before a denied operation do not hide it" {
     assert_decision deny 'message="a; b" git reset --hard'
     # 1 つ目の引数の閉じの引用符から 2 つ目の引数の開きの引用符までを、key= の値と読み違えると見落とす
     assert_decision deny 'echo "key="; git reset --hard; printf " done"'
+    assert_decision deny 'git -C "../my repo" reset --hard'
+    assert_decision deny 'git push origin "$(git branch --show-current)" --force'
+    assert_decision deny $'ls # it\'s here\nrm -rf ~/work'
+    assert_decision deny $'echo "$(ls # it\'s here\nrm -rf ~/work)"'
+    assert_decision deny $'git commit -m "$(cat <<\'EOF\'\nfix: it\'s broken\nEOF\n)" && git push --force'
 }
 
-@test "[claude-hooks] bash - searching for the text of a denied operation is left to the permission rules" {
+@test "[claude-hooks] bash - text that only mentions a denied operation is left to the permission rules" {
     assert_decision none "grep -rn 'git reset --hard' docs"
     assert_decision none 'rg "rm -rf ~/work" docs'
+    assert_decision none 'bash notify.sh "git reset --hard"'
+    assert_decision none 'git commit -m "fix: cd と && rm -rf ~/work を直す"'
+    assert_decision none $'cat > notes.md <<\'EOF\'\nrm -rf ~/work\nEOF'
+    assert_decision none $'git commit -m "$(cat <<\'EOF\'\nfix: it\'s "cd; git push --force origin topic"\nEOF\n)"'
+    assert_decision none 'ls # 前の手順; rm -rf ~/work'
 }
 
 @test "[claude-hooks] bash - a denial tells the agent which part of the command was stopped" {
     local reason
-    reason="$(run_hooks 'cd ../repo && rm -rf ~/work && echo done' | jq -r '.hookSpecificOutput.permissionDecisionReason')"
+    reason="$(run_hooks 'cd ../repo && rm -rf "$HOME/my work" && echo done' | jq -r '.hookSpecificOutput.permissionDecisionReason')"
     echo "${reason}"
-    [[ "${reason}" == *'rm -rf ~/work'* ]]
+    [[ "${reason}" == *'rm -rf $HOME/my work' ]]
 }
 
 @test "[claude-hooks] bash - ssh to mzk-* runs without asking" {
@@ -217,6 +250,7 @@ function assert_decision() {
 
 @test "[claude-hooks] bash - ssh to mzk-* asks when an option can change the route or expose local resources" {
     assert_decision ask 'ssh -J example.com mzk-nas uptime'
+    assert_decision ask 'ssh mzk-nas -J example.com uptime'
     assert_decision ask 'ssh -A mzk-nas uptime'
     assert_decision ask 'ssh -F other_config mzk-nas uptime'
     assert_decision ask 'ssh -R 8080:localhost:80 mzk-nas'
@@ -228,6 +262,7 @@ function assert_decision() {
     assert_decision ask 'cd ../repo && ssh example.com uptime'
     assert_decision ask $'cd ../repo\nssh example.com uptime'
     assert_decision ask 'cat script.sh | ssh example.com sh'
+    assert_decision ask 'cat script.sh|ssh example.com sh'
     assert_decision ask 'result="$(ssh example.com uptime)"'
     assert_decision ask 'for h in a b; do ssh $h uptime; done'
     assert_decision ask 'timeout 5 ssh example.com uptime'
@@ -239,7 +274,8 @@ function assert_decision() {
 @test "[claude-hooks] bash - commands that only mention ssh are left to the permission rules" {
     assert_decision none "grep -E 'scp|ssh foo' access.log"
     assert_decision none 'ssh-keygen -l -f key.pub'
-    assert_decision none 'command -v ssh'
+    assert_decision none 'command -v ssh rsync'
+    assert_decision none "printf '%s\n' ssh example.com"
     assert_decision none "git commit -m 'docs: ssh の手順を直す'"
 }
 

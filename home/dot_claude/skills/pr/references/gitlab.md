@@ -17,7 +17,7 @@ Read this when the remote is on GitLab. The steps of the pr and improve-pr skill
 | Watch CI | `glab ci status --live --branch <branch>` |
 
 - A merged results pipeline tests a merge commit, so its SHA differs from the MR's `sha`.
-- Use `--squash-before-merge` and `--remove-source-branch` only when the user requests them.
+- Use `--squash-before-merge` (on `glab mr create` and `update`) and `--remove-source-branch` only when the user requests them. On `glab mr merge`, the option for a squash merge is `--squash`.
 - Description templates are in `.gitlab/merge_request_templates/`.
 - For a GitHub command without a row here (review threads, a failed job's log, a search of open MRs), look for the equivalent in `glab <command> --help` or `glab api`; when there is none, report that step as not done.
 - These skills do not define an API route for reading an MR that cannot be fetched: report that and stop.
