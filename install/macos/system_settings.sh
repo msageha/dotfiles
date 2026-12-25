@@ -192,23 +192,6 @@ function keyboard_settings() {
     /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 }
 
-function input_sources() {
-    if [ ! -d "/Library/Input Methods/GoogleJapaneseInput.app" ]; then
-        log_warn "Google 日本語入力が見つからないため、入力ソースの設定をスキップします。"
-        return 0
-    fi
-    if [[ "$(defaults read com.apple.inputsources AppleEnabledThirdPartyInputSources 2>/dev/null)" == *com.google.inputmethod.Japanese* ]]; then
-        log_step "Google 日本語入力は既に入力ソースにあります。スキップ"
-        return 0
-    fi
-
-    # Apple 以外の入力ソースの登録先 (com.apple.inputsources) は、macOS のシステムポリシーが書き込みを拒否する。
-    # 有効化の API (TISEnableInputSource) も成功を返すだけで登録しないことがあるため、設定画面を開いてユーザーに選ばせる
-    log_warn "キーボードの設定を開きます。「入力ソース」の「編集」で Google の「ひらがな」を追加し、macOS 標準の日本語入力を削除してください。"
-    open "x-apple.systempreferences:com.apple.Keyboard-Settings.extension" || \
-        log_warn "キーボードの設定を開けませんでした。システム設定 > キーボード を開いてください。"
-}
-
 function trackpad_settings() {
     log_step "トラックパッドの設定を行っています..."
     defaults write com.apple.AppleMultitouchTrackpad TrackpadRightClick -bool true
@@ -257,7 +240,6 @@ function main() {
     wallpaper_settings
     screenshot_settings
     keyboard_settings
-    input_sources
     trackpad_settings
     window_manager_settings
     restart_services

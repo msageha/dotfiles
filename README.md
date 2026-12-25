@@ -127,6 +127,7 @@ chezmoi apply   # ~/.local/share/chezmoi の変更を適用する
 暗号化したファイルは、age 秘密鍵がある環境で `chezmoi edit` で編集する。
 
 Google 日本語入力のユーザー辞書は、age 秘密鍵がある macOS (`skip_gui_tools=false`) と Windows (`skip_windows_extras=false`) に、辞書のファイルがまだ無いときだけ置く (登録済みの単語を上書きしないため)。
+Google 日本語入力の起動中に置かれた辞書は、ログインし直すと読み込まれる。
 単語を足したら、macOS で次を実行してリポジトリに取り込む。
 
 ```sh

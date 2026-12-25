@@ -33,12 +33,13 @@
 
 !settings
 !settings/**
-settings/common/google.ime.txt
-# chezmoi add で取り込んだ平文の IME 辞書 (autoPush で公開されるのを防ぐ)
-*user_dictionary.db
 
 !tests
 !tests/**
+
+# 平文の IME 辞書 (chezmoi の autoCommit / autoPush で公開されるのを防ぐ)
+settings/common/google.ime.txt
+**/*user_dictionary.db
 
 **/.DS_Store
 **/Thumbs.db
