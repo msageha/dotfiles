@@ -1,0 +1,13 @@
+{{/* Google 日本語入力は、起動した後に置かれたユーザー辞書を読まないので、辞書を置いた後に入力ソースへの追加を案内する。
+     age 秘密鍵を後から取得する構成 (skip_secrets=false) では、鍵が無い間は空のスクリプトにして実行させない。
+     鍵を置いた後の apply では内容が変わるので実行される */ -}}
+{{ if and (eq .chezmoi.os "darwin") (not (dig "skip_gui_tools" false .)) (or (dig "skip_secrets" true .) (stat (joinPath .chezmoi.homeDir ".config" "chezmoi" "key.txt"))) -}}
+#!/bin/bash
+set -euo pipefail
+
+{{ include "../install/lib.sh" }}
+# 設定画面を開くので CI ではスキップする (CI では brew.sh も cask を入れない)
+if [ -z "${CI:-}" ]; then
+{{ include "../install/macos/google_japanese_input.sh" }}
+fi
+{{ end -}}

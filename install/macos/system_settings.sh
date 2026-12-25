@@ -179,9 +179,8 @@ function keyboard_settings() {
     defaults write NSGlobalDomain KeyRepeat -int 2
     defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false  # 長押しで特殊文字パネルを出さない (キーリピート優先)
 
-    # 60 = 前の入力ソースを選択 (command + space)、61 = 入力メニューの次のソースを選択 (command + shift + space)、
-    # 64 = Spotlight 検索、65 = Finder の検索ウィンドウ。
-    # 64 の既定も command + space なので、無効にしないと 60 と衝突する。
+    # 60 = 前の入力ソースを選択 (command + space)、61 = 入力メニューの次のソースを選択 (command + shift + space)。
+    # 64 = Spotlight 検索と 65 = Finder の検索ウィンドウは使わないので無効にする (64 の既定は command + space で、残すと 60 と衝突する)。
     # parameters は文字コード・キーコード・修飾キーの順
     defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add \
         60 '<dict><key>enabled</key><true/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array></dict></dict>' \
@@ -189,7 +188,8 @@ function keyboard_settings() {
         64 '<dict><key>enabled</key><false/></dict>' \
         65 '<dict><key>enabled</key><false/></dict>'
     # ショートカットは defaults write だけでは起動中のセッションに反映されない
-    /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+    /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u || \
+        log_warn "キーボードショートカットの変更を反映できませんでした。ログインし直すと有効になります。"
 }
 
 function trackpad_settings() {
