@@ -1,0 +1,4 @@
+{{- /* 実行中の Google 日本語入力も単語の登録で書き換えるので、create_ で、ファイルが無いときだけ置く。
+       IME は 0644 で書き直すので、private_ を付けると次の apply が権限の差で確認を求めて止まる。
+       protobuf なので、末尾の改行が入ると壊れた辞書として読み込みに失敗する */ -}}
+{{ include "../settings/common/encrypted_google_user_dictionary.db.age" | decrypt -}}

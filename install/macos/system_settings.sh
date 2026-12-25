@@ -178,6 +178,35 @@ function keyboard_settings() {
     defaults write NSGlobalDomain InitialKeyRepeat -int 15
     defaults write NSGlobalDomain KeyRepeat -int 2
     defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false  # 長押しで特殊文字パネルを出さない (キーリピート優先)
+
+    # 60 = 前の入力ソースを選択 (command + space)、61 = 入力メニューの次のソースを選択 (command + shift + space)、
+    # 64 = Spotlight 検索、65 = Finder の検索ウィンドウ。
+    # 64 の既定も command + space なので、無効にしないと 60 と衝突する。
+    # parameters は文字コード・キーコード・修飾キーの順
+    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add \
+        60 '<dict><key>enabled</key><true/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array></dict></dict>' \
+        61 '<dict><key>enabled</key><true/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1179648</integer></array></dict></dict>' \
+        64 '<dict><key>enabled</key><false/></dict>' \
+        65 '<dict><key>enabled</key><false/></dict>'
+    # ショートカットは defaults write だけでは起動中のセッションに反映されない
+    /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+}
+
+function input_sources() {
+    if [ ! -d "/Library/Input Methods/GoogleJapaneseInput.app" ]; then
+        log_warn "Google 日本語入力が見つからないため、入力ソースの設定をスキップします。"
+        return 0
+    fi
+    if [[ "$(defaults read com.apple.inputsources AppleEnabledThirdPartyInputSources 2>/dev/null)" == *com.google.inputmethod.Japanese* ]]; then
+        log_step "Google 日本語入力は既に入力ソースにあります。スキップ"
+        return 0
+    fi
+
+    # Apple 以外の入力ソースの登録先 (com.apple.inputsources) は、macOS のシステムポリシーが書き込みを拒否する。
+    # 有効化の API (TISEnableInputSource) も成功を返すだけで登録しないことがあるため、設定画面を開いてユーザーに選ばせる
+    log_warn "キーボードの設定を開きます。「入力ソース」の「編集」で Google の「ひらがな」を追加し、macOS 標準の日本語入力を削除してください。"
+    open "x-apple.systempreferences:com.apple.Keyboard-Settings.extension" || \
+        log_warn "キーボードの設定を開けませんでした。システム設定 > キーボード を開いてください。"
 }
 
 function trackpad_settings() {
@@ -228,6 +257,7 @@ function main() {
     wallpaper_settings
     screenshot_settings
     keyboard_settings
+    input_sources
     trackpad_settings
     window_manager_settings
     restart_services

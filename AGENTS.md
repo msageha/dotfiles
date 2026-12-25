@@ -44,7 +44,7 @@ dotfiles を [chezmoi](https://www.chezmoi.io/) で管理するリポジトリ�
 
 ## mise tasks
 
-- 平文の IME 辞書 (`settings/common/google.ime.txt`、gitignore 済み) を編集したら、commit の前に `mise run encrypt-google-ime` で再暗号化する。
+- Google 日本語入力のユーザー辞書は、macOS で単語を登録した後に `mise run encrypt-google-ime` で取り込む。適用先に辞書のファイルがあるマシンには、更新しても配られない (`create_` で置くため)。
 
 ## 検証
 
