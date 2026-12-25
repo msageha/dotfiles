@@ -50,6 +50,7 @@ macOS / Linux で `skip_secrets=false` を選ぶときは、先に SSH 秘密鍵
 
 OS の設定も書き換わる。
 macOS では Dock のアプリを決まったものだけに並べ直し、Finder やキーボード等の設定を変える。
+command + space は入力ソースの切り替えに割り当て、Spotlight 検索と Finder の検索ウィンドウのショートカットは無効にする。
 Windows では、`skip_windows_extras=false` のときに次を行う。
 OneDrive・Copilot など既定で入る不要なアプリ (一覧は `install/windows/apps.ps1`) をアンインストールし、システムドライブで BitLocker が有効なら全ドライブの BitLocker を無効にする。
 Recall (保存済みのスナップショットも消える)・Click to Do・ペイントとメモ帳の生成 AI をポリシーで無効にし、診断データを最小にして DiagTrack サービスを止め、広告 ID・アクティビティの履歴・おすすめの表示とアプリの自動導入も無効にする (ポリシーは Pro 以上で効き、診断データのオフは Enterprise / Education だけで、Pro では「必須」までになる)。
@@ -96,12 +97,9 @@ sh -c "$(curl -fsSL get.chezmoi.io)" -- -b "$HOME/.local/bin" init --one-shot --
 ### 3. 手動で行う設定
 
 - macOS の外付けキーボード: システム設定で Caps Lock → Control、Option → Command、Command → Option に入れ替える。
-- Google 日本語入力: 次で復号した `settings/common/google.ime.txt` を、辞書ツールからインポートする。
-
-  ```sh
-  mise -C ~/.local/share/chezmoi run decrypt-google-ime
-  ```
-
+- Google 日本語入力の入力ソース (macOS で `skip_gui_tools=false` のとき): 適用の最後 (`skip_secrets=false` なら、`secrets.sh` が IME のユーザー辞書を置いた後) に開くシステム設定の「キーボード」で、「入力ソース」の「編集」から Google の「ひらがな」を追加し、macOS 標準の日本語入力を削除する (macOS がスクリプトからの登録を拒否する)。
+- 日本語入力 (Ubuntu で `skip_gui_tools=false` のとき): 適用では `fcitx5-mozc` を入れるだけなので、入力方法を Fcitx 5 に切り替え、Fcitx 5 の入力メソッドに Mozc を追加する。
+- IME のユーザー辞書: IME を使い始めた後に置かれた辞書は、OS を再起動すると読み込まれる。Windows では、適用で Google 日本語入力が既定になった後に age 秘密鍵を置くので、辞書を置いた適用の後に再起動する。
 - VS Code: Custom CSS の拡張機能から `settings/common/vscode/styles.css` を読み込む。
 - BetterTouchTool / Raycast / Stream Deck (macOS): 適用時に開く各アプリのダイアログで、設定を取り込む。
   ダイアログは設定ファイルが変わったときだけ開く。取り込み直すときは `~/.local/state/chezmoi/` の `btt-preset.sha256`・`raycast-config.sha256`・`streamdeck-profile.sha256` のうち対象のものを消し、`bash ~/.local/share/chezmoi/install/macos/app_settings.sh` を実行する (`chezmoi apply` では再実行されない)。
@@ -130,12 +128,13 @@ chezmoi apply   # ~/.local/share/chezmoi の変更を適用する
 設定は `home/` 以下の source を編集する (適用先を直接編集しても、次の apply で上書きされる)。
 `chezmoi edit` / `chezmoi add` は、commit と push まで自動で行う。
 暗号化したファイルは、age 秘密鍵がある環境で `chezmoi edit` で編集する。
-IME 辞書は、平文に戻して編集してから暗号化し直す (平文は git に入らない)。
+
+IME のユーザー辞書は、age 秘密鍵がある macOS・Ubuntu (`skip_gui_tools=false`) と Windows (`skip_windows_extras=false`) に、辞書のファイルがまだ無いときだけ置く (登録済みの単語を上書きしないため)。
+読み込むのは、macOS と Windows では Google 日本語入力、Ubuntu では Mozc (`fcitx5-mozc`)。
+単語を足すときは、macOS の Google 日本語入力に登録してから、次を実行してリポジトリに取り込む。
 
 ```sh
-cd ~/.local/share/chezmoi
-mise run decrypt-google-ime
-mise run encrypt-google-ime
+mise -C ~/.local/share/chezmoi run encrypt-google-ime
 ```
 
 ## secret の扱い
@@ -276,7 +275,7 @@ AI coding agent から起動されたシェルでは、editor・pager・対話 p
 │   ├── .chezmoiscripts/   # 適用時に走るスクリプト (install/ を include する)
 │   └── modify_*           # 既存ファイルの一部だけを管理する
 ├── install/               # OS 別のインストールスクリプト
-├── settings/              # chezmoi が配置しないアプリ設定 (IME 辞書・Raycast・BetterTouchTool 等)
+├── settings/              # home/ の外に置くアプリ設定 (IME 辞書・Raycast・BetterTouchTool 等)
 ├── docker/                # Docker イメージの定義
 ├── docs/                  # Agent が使うシェルと、LLM エージェント指示文の配り方
 └── AGENTS.md / CLAUDE.md  # このリポジトリで作業する LLM エージェント向けの規約

@@ -10,6 +10,18 @@
 !.ssh/config
 {{ end }}
 
+# IME のユーザー辞書は、age 秘密鍵があって復号でき、その IME (macOS と Windows は Google 日本語入力、Ubuntu は Mozc) を入れる構成でだけ置く。
+# このリポジトリが次の 3 つの下に置くのは辞書だけなので、置かないときは空のディレクトリを作らないよう親ごと外す
+{{ if or (not (stat $ageKey)) (dig "skip_gui_tools" false .) }}
+Library/Application Support/Google
+{{ end }}
+{{ if or (not (stat $ageKey)) (ne (dig "id" "" .chezmoi.osRelease) "ubuntu") (dig "skip_gui_tools" false .) }}
+.config/mozc
+{{ end }}
+{{ if or (not (stat $ageKey)) (ne .chezmoi.os "windows") (dig "skip_windows_extras" false .) }}
+AppData
+{{ end }}
+
 # 1Password から取得する SSH 鍵 (.chezmoidata.toml の ssh_keys) は、通常の status / diff / apply で op read が走らないよう、
 # apply_ssh_keys が true の実行 (mise run apply-ssh-keys と install/common/secrets.sh が --override-data で渡す) 以外では ignore する。
 # 子が全て ignore でも親ディレクトリは作られるため、サブディレクトリも列挙する。apply_ssh_keys は bool の true と比較する (文字列を渡すと template error)。
