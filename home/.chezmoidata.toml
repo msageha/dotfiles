@@ -108,21 +108,19 @@ GH_PROMPT_DISABLED = "1"
 AWS_PAGER = ""
 AWS_CLI_AUTO_PROMPT = "off"
 
-# 1Password から chezmoi apply 時に取得する SSH 鍵 (README「SSH 秘密鍵」)。
-# path は ~/.ssh からの相対 target path。source の private_dot_ssh/private_<dir>/private_<name>.tmpl (秘密鍵) と
-# private_<dir>/<name>.pub.tmpl (公開鍵) の位置と手で一致させる (ズレると .chezmoiignore の除外が外れ、通常の status / apply で op read が走る)。
-# item は vault 内の SSH Key item 名。各 template は .ssh_keys.items.<key>.item で参照する (無いキーは描画時に fail する)
+# 1Password から取得する SSH 鍵 (README「SSH 秘密鍵」)
 [ssh_keys]
 # vault は ID で指定する (名前 "[Dev] SSH Keys" の "[" は op:// の secret reference で使えない)
 vault = "gbprko7eo2rpxq2jgtdq3hxmly"
 
+# ~/.ssh からの相対パスと、vault 内の SSH Key item 名
 [ssh_keys.items]
-git_msageha = { path = "git-msageha", item = "ssh-git-msageha" }
-mzk_mzk = { path = "mzk/mzk", item = "ssh-mzk-mzk" }
-mzk_openclaw = { path = "mzk/openclaw", item = "ssh-mzk-openclaw" }
-mzk_proxmox = { path = "mzk/proxmox", item = "ssh-mzk-proxmox-ve" }
-parents_freshtomato = { path = "parents/freshtomato", item = "ssh-parents-freshtomato" }
-parents_openclaw = { path = "parents/openclaw", item = "ssh-parents-openclaw" }
-parents_proxmox = { path = "parents/proxmox", item = "ssh-parents-proxmox-ve" }
-technoface_gitlab = { path = "technoface/gitlab", item = "ssh-technoface-gitlab" }
-technoface_server = { path = "technoface/server", item = "ssh-technoface-server" }
+"git-msageha" = "ssh-git-msageha"
+"mzk/mzk" = "ssh-mzk-mzk"
+"mzk/openclaw" = "ssh-mzk-openclaw"
+"mzk/proxmox" = "ssh-mzk-proxmox-ve"
+"parents/freshtomato" = "ssh-parents-freshtomato"
+"parents/openclaw" = "ssh-parents-openclaw"
+"parents/proxmox" = "ssh-parents-proxmox-ve"
+"technoface/gitlab" = "ssh-technoface-gitlab"
+"technoface/server" = "ssh-technoface-server"

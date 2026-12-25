@@ -149,7 +149,7 @@ flowchart LR
     op -- age 秘密鍵 --> fnox["fnox (fnox.toml の API キーを復号)"]
     fnox -- "環境変数 (chezmoi apply --init)" --> data["chezmoi.toml の data.apiKeys"]
     data --> tools[各ツールの設定ファイル]
-    op -- "SSH Key item (apply-ssh-keys)" --> ssh["~/.ssh (key.txt を置いた後に限る。Windows を除く)"]
+    op -- "SSH Key item (apply-ssh-keys)" --> ssh["~/.ssh (Windows を除く)"]
 ```
 
 ### API キー
@@ -194,8 +194,14 @@ macOS / Linux では Go (`GOPROXY`) はどの構成でも、npm / pip / uv / car
 
 `~/.ssh` の鍵は、1Password から取得してファイルとして置く (1Password の SSH agent を使えない環境でも使うため)。
 Windows には置かない (chezmoi が NTFS の権限を絞れないため)。
-置く鍵は `home/.chezmoidata.toml` の `[ssh_keys]` で決まる。
-各鍵は 1Password アプリで、`vault` の vault に `item` の名前の SSH Key item として取り込んでおく (passphrase は外れる)。
+鍵を足すときは、次の 3 つを行う。
+
+1. 1Password アプリで、`home/.chezmoidata.toml` の `[ssh_keys]` の `vault` に SSH Key item として取り込む (passphrase は外れる)。
+2. `[ssh_keys.items]` に、`~/.ssh` からの相対パスと item 名を足す。
+3. `home/private_dot_ssh/` に、秘密鍵 (`private_<dir>/private_<name>.tmpl`) と公開鍵 (`private_<dir>/<name>.pub.tmpl`) の template を既存の鍵から複製する。中身はどの鍵も同じ。
+
+鍵のファイルを改名するときは、そのパスを参照する SSH と Git の設定も直す (`config.local` など暗号化したファイルの参照は、リポジトリの検索では見つからない)。
+各マシンでは、次のタスクで新しい名前の鍵を置いてから、`chezmoi apply` で設定を反映する。古い名前の鍵は残るので、不要なら手で消す。
 
 鍵は `secrets.sh` か次のタスクでだけ置かれる。1Password 側で鍵を変えたときも、これを実行し直す。
 
