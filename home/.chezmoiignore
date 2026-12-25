@@ -5,9 +5,20 @@
 .config/git/config.*
 !.config/git/config.github
 {{ end }}
-{{ if not (stat $ageKey) }}
+
+# ~/.ssh の SSH 鍵は 1Password から取得する。通常の status / diff / apply で op read が走らないよう、鍵は apply_ssh_keys が true の実行
+# (mise run apply-ssh-keys と install/common/secrets.sh が --override-data で渡す) でだけ、設定はそれ以外の実行でだけ管理する。
+# apply_ssh_keys は bool の true と比較する (文字列を渡すと template error)。
+# Windows は private_ 属性で NTFS ACL を制御できないため、鍵を置かない。config.local は、age 秘密鍵があって復号できるときだけ置く
+{{ if and (ne .chezmoi.os "windows") (eq (dig "apply_ssh_keys" false .) true) }}
+.ssh/config
+.ssh/config.local
+{{ else }}
 .ssh/*
 !.ssh/config
+{{   if stat $ageKey }}
+!.ssh/config.local
+{{   end }}
 {{ end }}
 
 # IME のユーザー辞書は、age 秘密鍵があって復号でき、その IME (macOS と Windows は Google 日本語入力、Ubuntu は Mozc) を入れる構成でだけ置く。
@@ -20,20 +31,6 @@ Library/Application Support/Google
 {{ end }}
 {{ if or (not (stat $ageKey)) (ne .chezmoi.os "windows") (dig "skip_windows_extras" false .) }}
 AppData
-{{ end }}
-
-# 1Password から取得する SSH 鍵 (.chezmoidata.toml の ssh_keys) は、通常の status / diff / apply で op read が走らないよう、
-# apply_ssh_keys が true の実行 (mise run apply-ssh-keys と install/common/secrets.sh が --override-data で渡す) 以外では ignore する。
-# 子が全て ignore でも親ディレクトリは作られるため、サブディレクトリも列挙する。apply_ssh_keys は bool の true と比較する (文字列を渡すと template error)。
-# Windows は private_ 属性で NTFS ACL を制御できないため常に ignore する
-{{ if or (eq .chezmoi.os "windows") (ne (dig "apply_ssh_keys" false .) true) }}
-{{-   range .ssh_keys.items }}
-{{-     if ne (dir .path) "." }}
-.ssh/{{ dir .path }}
-{{-     end }}
-.ssh/{{ .path }}
-.ssh/{{ .path }}.pub
-{{-   end }}
 {{ end }}
 
 # Windows では unix 向けの dotfiles (シェル設定・vim・unix ツールの .config) を展開しない
