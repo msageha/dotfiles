@@ -117,11 +117,12 @@ AWS_CLI_AUTO_PROMPT = "off"
 vault = "gbprko7eo2rpxq2jgtdq3hxmly"
 
 [ssh_keys.items]
-git_msageha = { path = "git_msageha", item = "ssh-git_msageha" }
+git_msageha = { path = "git-msageha", item = "ssh-git-msageha" }
 mzk_mzk = { path = "mzk/mzk", item = "ssh-mzk-mzk" }
 mzk_openclaw = { path = "mzk/openclaw", item = "ssh-mzk-openclaw" }
-mzk_proxmox = { path = "mzk/proxmox", item = "ssh-mzk-proxmox" }
+mzk_proxmox = { path = "mzk/proxmox", item = "ssh-mzk-proxmox-ve" }
 parents_freshtomato = { path = "parents/freshtomato", item = "ssh-parents-freshtomato" }
-parents_proxmox = { path = "parents/proxmox", item = "ssh-parents-proxmox" }
+parents_openclaw = { path = "parents/openclaw", item = "ssh-parents-openclaw" }
+parents_proxmox = { path = "parents/proxmox", item = "ssh-parents-proxmox-ve" }
 technoface_gitlab = { path = "technoface/gitlab", item = "ssh-technoface-gitlab" }
 technoface_server = { path = "technoface/server", item = "ssh-technoface-server" }
