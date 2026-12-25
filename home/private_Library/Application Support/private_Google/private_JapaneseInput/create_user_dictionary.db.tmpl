@@ -1,4 +1,1 @@
-{{- /* 単語の登録で Google 日本語入力が書き換えるので、create_ でファイルが無いときだけ置く。
-       書き換えたファイルは 0644 になるため、private_ を付けると次の apply が権限の差で確認を求めて止まる。
-       末尾に改行が入ると、protobuf として読めない壊れた辞書になる */ -}}
-{{ include "../settings/common/encrypted_google_ime_user_dictionary.db.age" | decrypt -}}
+{{- includeTemplate "ime-user-dictionary.db" . -}}

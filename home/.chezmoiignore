@@ -10,10 +10,13 @@
 !.ssh/config
 {{ end }}
 
-# Google 日本語入力のユーザー辞書は、age 秘密鍵があって復号でき、Google 日本語入力を入れる構成でだけ置く。
-# このリポジトリが次の 2 つの下に置くのは辞書だけなので、置かないときは空のディレクトリを作らないよう親ごと外す
+# IME のユーザー辞書は、age 秘密鍵があって復号でき、その IME (macOS と Windows は Google 日本語入力、Ubuntu は Mozc) を入れる構成でだけ置く。
+# このリポジトリが次の 3 つの下に置くのは辞書だけなので、置かないときは空のディレクトリを作らないよう親ごと外す
 {{ if or (not (stat $ageKey)) (dig "skip_gui_tools" false .) }}
 Library/Application Support/Google
+{{ end }}
+{{ if or (not (stat $ageKey)) (ne (dig "id" "" .chezmoi.osRelease) "ubuntu") (dig "skip_gui_tools" false .) }}
+.config/mozc
 {{ end }}
 {{ if or (not (stat $ageKey)) (ne .chezmoi.os "windows") (dig "skip_windows_extras" false .) }}
 AppData

@@ -63,7 +63,7 @@ run = '''chezmoi apply --override-data '{"apply_ssh_keys": true}' --less-interac
 # shell のリダイレクトは暗号化に失敗しても出力先を空にするので、成功したときだけ書く --output を使う
 [tasks.encrypt-google-ime]
 description = "この Mac の Google 日本語入力のユーザー辞書を、暗号化してリポジトリに取り込む"
-run = 'chezmoi encrypt "$HOME/Library/Application Support/Google/JapaneseInput/user_dictionary.db" --output settings/common/encrypted_google_ime_user_dictionary.db.age'
+run = 'chezmoi encrypt "$HOME/Library/Application Support/Google/JapaneseInput/user_dictionary.db" --output settings/common/encrypted_ime_user_dictionary.db.age'
 
 # 使い方: mise run docker-build <tag> <base-image> <skip_cli_tools> <dockerfile>
 # gh の token は GitHub API のレート制限を避けるために渡す。

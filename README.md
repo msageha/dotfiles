@@ -97,6 +97,7 @@ sh -c "$(curl -fsSL get.chezmoi.io)" -- -b "$HOME/.local/bin" init --one-shot --
 
 - macOS の外付けキーボード: システム設定で Caps Lock → Control、Option → Command、Command → Option に入れ替える。
 - Google 日本語入力の入力ソース (macOS): 初回の適用中に開くキーボード設定で、「入力ソース」の「編集」から Google の「ひらがな」を追加し、macOS 標準の日本語入力を削除する (macOS がスクリプトからの登録を拒否する)。
+- 日本語入力 (Ubuntu で `skip_gui_tools=false` のとき): 適用では `fcitx5-mozc` を入れるだけなので、入力方法を Fcitx 5 に切り替え、Fcitx 5 の入力メソッドに Mozc を追加する。
 - VS Code: Custom CSS の拡張機能から `settings/common/vscode/styles.css` を読み込む。
 - BetterTouchTool / Raycast / Stream Deck (macOS): 適用時に開く各アプリのダイアログで、設定を取り込む。
   ダイアログは設定ファイルが変わったときだけ開く。取り込み直すときは `~/.local/state/chezmoi/` の `btt-preset.sha256`・`raycast-config.sha256`・`streamdeck-profile.sha256` のうち対象のものを消し、`bash ~/.local/share/chezmoi/install/macos/app_settings.sh` を実行する (`chezmoi apply` では再実行されない)。
@@ -126,9 +127,9 @@ chezmoi apply   # ~/.local/share/chezmoi の変更を適用する
 `chezmoi edit` / `chezmoi add` は、commit と push まで自動で行う。
 暗号化したファイルは、age 秘密鍵がある環境で `chezmoi edit` で編集する。
 
-Google 日本語入力のユーザー辞書は、age 秘密鍵がある macOS (`skip_gui_tools=false`) と Windows (`skip_windows_extras=false`) に、辞書のファイルがまだ無いときだけ置く (登録済みの単語を上書きしないため)。
-Google 日本語入力の起動中に置かれた辞書は、ログインし直すと読み込まれる。
-単語を足したら、macOS で次を実行してリポジトリに取り込む。
+IME のユーザー辞書は、age 秘密鍵がある macOS・Ubuntu (`skip_gui_tools=false`) と Windows (`skip_windows_extras=false`) に、辞書のファイルがまだ無いときだけ置く (登録済みの単語を上書きしないため)。
+読み込むのは、macOS と Windows では Google 日本語入力、Ubuntu では Mozc (`fcitx5-mozc`)。IME の起動中に置かれた辞書は、OS を再起動すると読み込まれる。
+単語を足すときは、macOS の Google 日本語入力に登録してから、次を実行してリポジトリに取り込む。
 
 ```sh
 mise -C ~/.local/share/chezmoi run encrypt-google-ime

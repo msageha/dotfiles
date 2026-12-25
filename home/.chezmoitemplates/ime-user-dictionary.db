@@ -1,0 +1,5 @@
+{{- /* Google 日本語入力と Mozc が共通の形式で読むユーザー辞書。
+       単語の登録で IME が書き換えるので、create_ でファイルが無いときだけ置く。
+       IME は umask どおりの権限で書き直すため、private_ を付けると次の apply が権限の差で確認を求めて止まる。
+       末尾に改行が入ると、protobuf として読めない壊れた辞書になる */ -}}
+{{ include "../settings/common/encrypted_ime_user_dictionary.db.age" | decrypt -}}

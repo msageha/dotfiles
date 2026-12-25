@@ -44,7 +44,7 @@ dotfiles を [chezmoi](https://www.chezmoi.io/) で管理するリポジトリ�
 
 ## mise tasks
 
-- Google 日本語入力のユーザー辞書は、macOS で単語を登録した後に `mise run encrypt-google-ime` で取り込む。適用先に辞書のファイルがあるマシンには、更新しても配られない (`create_` で置くため)。
+- IME のユーザー辞書 (Google 日本語入力と Ubuntu の Mozc で共通) は、macOS で単語を登録した後に `mise run encrypt-google-ime` で取り込む。適用先に辞書のファイルがあるマシンには、更新しても配られない (`create_` で置くため)。
 
 ## 検証
 
