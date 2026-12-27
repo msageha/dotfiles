@@ -130,9 +130,11 @@ repos:
         # language_version が無いと prek は手元や runner に既にある Node.js とその npm を使うので、npm 11.10 以上を同梱する版を指定する
         # renovate: depName=node
         language_version: "26.15.1"
-        # prek は依存を npm install -g で入れ、global mode ではプロジェクトの .npmrc を読まないので、環境変数で渡す
+        # prek は依存を npm install -g で入れ、global mode ではプロジェクトの .npmrc を読まないので、環境変数で渡す。
+        # commitlint とその依存は install script を要さないので、依存の install 時にコードを動かさないよう止める
         env:
           npm_config_min_release_age: "7"
+          npm_config_ignore_scripts: "true"
         additional_dependencies:
           ["@commitlint/cli@21.3.0", "@commitlint/config-conventional@21.3.0"]
         # commitlint は .config/ の設定を自動では探さない。prek は commit message のファイルを最後に渡すので、--edit を最後に置く
