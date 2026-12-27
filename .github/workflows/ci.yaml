@@ -3,8 +3,7 @@ name: CI
 on:
   # main への変更は PR 経由で入れ、その PR で検証するため push トリガーは置かない
   pull_request:
-    # closed は、merge や close の後も走り続ける run を concurrency で cancel するためだけに受け、job はすべて skip する
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened]
   # mise-lock.yaml が GITHUB_TOKEN で push・作成した PR では pull_request の run が承認待ちになるため、mise-lock.yaml がそのブランチで承認なしに起動する
   workflow_dispatch:
 
@@ -15,8 +14,7 @@ defaults:
     shell: bash
 
 concurrency:
-  # merge で閉じた PR の closed では github.ref が base ブランチを指すので、PR の run は PR 番号で組む
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # job の name は required status check の名前になる (reusable workflow を呼ぶ job は "<この job の name> / <本体の job の name>")。
@@ -24,7 +22,6 @@ concurrency:
 jobs:
   prek:
     name: prek
-    if: ${{ github.event.action != 'closed' }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -69,7 +66,6 @@ jobs:
 
   gitleaks:
     name: gitleaks
-    if: ${{ github.event.action != 'closed' }}
     permissions:
       contents: read
     uses: msageha/.github/.github/workflows/reusable-gitleaks.yaml@7b4ef414acedce5132c3972ed5aa826192bd0758 # v1.0.1
@@ -79,14 +75,12 @@ jobs:
 
   chezmoi:
     name: chezmoi
-    if: ${{ github.event.action != 'closed' }}
     uses: $/.github/workflows/chezmoi.yaml
     permissions:
       contents: read
 
   docker:
     name: docker
-    if: ${{ github.event.action != 'closed' }}
     uses: $/.github/workflows/docker.yaml
     permissions:
       contents: read
