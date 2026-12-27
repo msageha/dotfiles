@@ -15,7 +15,10 @@
       "args": [
         "-y",
         "@upstash/context7-mcp@{{ .mcp.context7 }}"
-      ]
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
     },
     "chrome-devtools": {
       "type": "stdio",
@@ -24,7 +27,10 @@
         "-y",
         "chrome-devtools-mcp@{{ .mcp.chromeDevtools }}",
         "--headless"
-      ]
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
     },
     "playwright": {
       "type": "stdio",
@@ -33,7 +39,10 @@
         "-y",
         "@playwright/mcp@{{ .mcp.playwright }}",
         "--headless"
-      ]
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
     },
 {{- /* xcrun は macOS 専用で、dart も flutter とともに macOS にだけ導入する (mise config) */}}
 {{- if eq .chezmoi.os "darwin" }}
@@ -62,7 +71,10 @@
       "args": [
         "-y",
         "@drawio/mcp@{{ .mcp.drawio }}"
-      ]
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
     },
 {{- if and (eq .chezmoi.os "darwin") (not (dig "skip_cli_tools" true .)) }}
 {{- /* .chezmoiexternal.toml が置く server を、同じ条件で登録する。ADC で認証し、GOOGLE_CLOUD_PROJECT の Vertex AI に課金する。
