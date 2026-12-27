@@ -10,7 +10,6 @@ rules:
     allow:
       - actions/checkout
       - jdx/mise-action
-      - anthropics/claude-code-action
       # docker.yaml・docker-image-cd.yaml が image を build・公開する
       - docker/login-action
       - docker/setup-buildx-action
