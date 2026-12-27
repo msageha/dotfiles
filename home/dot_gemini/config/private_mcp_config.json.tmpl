@@ -2,15 +2,18 @@
   "mcpServers": {
     "context7": {
       "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp@{{ .mcp.context7 }}"]
+      "args": ["-y", "@upstash/context7-mcp@{{ .mcp.context7 }}"],
+      "env": { "NODE_USE_SYSTEM_CA": "1" }
     },
     "chrome-devtools": {
       "command": "npx",
-      "args": ["-y", "chrome-devtools-mcp@{{ .mcp.chromeDevtools }}", "--headless"]
+      "args": ["-y", "chrome-devtools-mcp@{{ .mcp.chromeDevtools }}", "--headless"],
+      "env": { "NODE_USE_SYSTEM_CA": "1" }
     },
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@{{ .mcp.playwright }}", "--headless"]
+      "args": ["-y", "@playwright/mcp@{{ .mcp.playwright }}", "--headless"],
+      "env": { "NODE_USE_SYSTEM_CA": "1" }
     },
     "maps-grounding-lite": {
       "serverUrl": "https://mapstools.googleapis.com/mcp",

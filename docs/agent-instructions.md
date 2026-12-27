@@ -134,6 +134,7 @@
 - playwright / chrome-devtools MCP は、Claude (`.chezmoitemplates/claude.json`)・Grok (`dot_grok/modify_private_config.toml`)・Antigravity (`dot_gemini/config/private_mcp_config.json.tmpl`) のどれでも `--headless` を付けて起動する。
   どちらの server も既定は headed で、agent は実行中に切り替えられないので、共通規約「検証と完了」の headless の規範を MCP 経由の確認に効かせるには、起動の設定で指定するしかない。同じ規範が、MCP が headless で起動する設定であることを受け手に伝えている (受け手は、headed が要るときにウィンドウでの操作を頼まず報告する)。
   MCP のブラウザの画面を見るか手動で操作する (ログイン等) には、設定から `--headless` を外して apply し、ツールを起動し直す。
+- `npx` で起動する MCP には、どのツールの設定でも `NODE_USE_SYSTEM_CA=1` を渡す。Node.js は既定で OS の証明書ストアを読まないので、TLS を検査する社内プロキシの CA が OS にだけ入っている環境では、npm の取得が証明書のエラーになり、MCP の接続が timeout する。
 - Codex / Antigravity の code-reviewer・security-reviewer は、review / security skill の本文を frontmatter を剥いで追記する (`regexReplaceAll` は明示引数形で書く。パイプ形は空文字になる)。
   skill 本文と、Codex の developer instructions に入る共通規約の項目に `'''` を含めると、Codex の TOML が壊れる。
 

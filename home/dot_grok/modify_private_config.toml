@@ -35,14 +35,17 @@ ask = ["Bash(ssh *)"]
 [mcp_servers.context7]
 command = "npx"
 args = ["-y", "@upstash/context7-mcp@%s"]
+env = { NODE_USE_SYSTEM_CA = "1" }
 
 [mcp_servers.chrome-devtools]
 command = "npx"
 args = ["-y", "chrome-devtools-mcp@%s", "--headless"]
+env = { NODE_USE_SYSTEM_CA = "1" }
 
 [mcp_servers.playwright]
 command = "npx"
 args = ["-y", "@playwright/mcp@%s", "--headless"]
+env = { NODE_USE_SYSTEM_CA = "1" }
 ` .mcp.context7 .mcp.chromeDevtools .mcp.playwright | fromToml -}}
 {{- /* xcrun は macOS 専用で、dart も flutter とともに macOS にだけ導入する (mise config) */}}
 {{- if eq .chezmoi.os "darwin" -}}
