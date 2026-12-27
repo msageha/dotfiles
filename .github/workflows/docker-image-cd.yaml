@@ -24,7 +24,7 @@ defaults:
     shell: bash
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     name: build (${{ matrix.variant.tag }}, ${{ matrix.platform.os }})

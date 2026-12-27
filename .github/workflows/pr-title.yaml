@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: ${{ github.event.action == 'synchronize' || (github.event.action == 'closed' && github.event.pull_request.merged) }}
 
 # job の name は required status check の名前 "<この job の name> / <本体の job の name>" になる。
-# 変えるときは ruleset と .github/jactionlint.yaml の required-checks も揃える
+# 変えるときは ruleset と .github/arbitre.yaml の required-checks も揃える
 jobs:
   pr-title:
     name: pr-title

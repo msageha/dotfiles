@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
       # mise.toml の chezmoi と同じバージョンに揃える。
-      # README のセットアップと同じ公式の installer で入れ、その経路が動くことを確かめる (jactionlint の unverified-download は .github/jactionlint.yaml で外す)
+      # README のセットアップと同じ公式の installer で入れ、その経路が動くことを確かめる (arbitre の unverified-download は .github/arbitre.yaml で外す)
       - name: Install chezmoi
         run: |
           installer="$(curl -fsLS get.chezmoi.io)"

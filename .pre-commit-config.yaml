@@ -62,10 +62,10 @@ repos:
       # --shellcheck: shellcheck が無いときに run: の検査を黙って飛ばさず失敗にする。
       # --no-online: 環境変数で online の検査が有効になっても、commit を GitHub API に依存させない (online の検査は CI で行う)。
       # required-checks の検査は全 workflow を見るので、ファイルを渡さず、workflow を消すだけの commit でも走らせる
-      - id: jactionlint
-        name: Lint GitHub Actions workflows with jactionlint
+      - id: arbitre
+        name: Lint GitHub Actions workflows with arbitre
         language: system
-        entry: mise exec jactionlint shellcheck -- jactionlint --strict-exit --no-online --shellcheck shellcheck
+        entry: mise exec arbitre shellcheck -- arbitre --strict-exit --no-online --shellcheck shellcheck
         files: (^\.github/|(^|/)action\.ya?ml$)
         pass_filenames: false
         include_deleted: true
