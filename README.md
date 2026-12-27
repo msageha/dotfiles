@@ -286,3 +286,14 @@ AI coding agent から起動されたシェルでは、editor・pager・対話 p
 ├── docs/                  # Agent が使うシェルと、LLM エージェント指示文の配り方
 └── AGENTS.md / CLAUDE.md  # このリポジトリで作業する LLM エージェント向けの規約
 ```
+
+## ライセンス
+
+Copyright (C) 2026 Mizuki Sango (msageha)
+
+[AGPL-3.0-only](LICENSE) で公開する。配布するときや、改変版をネットワーク越しに使わせるときは、著作権表示を残し、その相手にソースコードを同じライセンスで提供する必要がある。
+
+次のものは対象外。
+
+- `home/dot_claude/skills/gws-*`: [googleworkspace/cli](https://github.com/googleworkspace/cli) の skill を元に書き換えたもので、元と同じ [Apache-2.0](LICENSES/Apache-2.0.txt) に従う。
+- `settings/common/icon.png` と、`settings/macos/` のアプリの設定に含まれるアイコン: 第三者の画像を含むことがあり、利用を許諾しない。

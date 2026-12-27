@@ -18,6 +18,9 @@
 !.dockerignore
 
 !README.md
+!LICENSE
+!LICENSES
+!LICENSES/Apache-2.0.txt
 !AGENTS.md
 !CLAUDE.md
 !docs

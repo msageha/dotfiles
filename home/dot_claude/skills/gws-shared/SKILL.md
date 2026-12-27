@@ -3,6 +3,7 @@ name: gws-shared
 description: "gws CLI: Shared reference for authentication, global flags, output formatting, and when to confirm sends and writes. Read it before the first gws command in a task, or when a gws command fails with an auth or flag error."
 user-invocable: false
 allowed-tools: Bash(gws auth status)
+license: Apache-2.0, modified from https://github.com/googleworkspace/cli/tree/main/skills/gws-shared
 ---
 
 # gws — Shared Reference

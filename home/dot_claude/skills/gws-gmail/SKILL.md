@@ -3,6 +3,7 @@ name: gws-gmail
 description: "Gmail: Sends an email or saves it as a draft, shows unread mail, reads or searches messages and threads, replies or forwards, and manages drafts, labels and settings using gws CLI."
 allowed-tools: Bash(gws schema *), Bash(gws gmail +triage *)
 argument-hint: "[action description or search query]"
+license: Apache-2.0, modified from https://github.com/googleworkspace/cli/tree/main/skills/gws-gmail
 ---
 
 # gmail (v1)
