@@ -3,6 +3,7 @@ name: gws-calendar
 description: "Google Calendar: Shows the agenda or upcoming events, creates, updates, deletes or moves events, checks free/busy, and manages calendars using gws CLI."
 allowed-tools: Bash(gws schema *), Bash(gws calendar +agenda *)
 argument-hint: "[action description]"
+license: Apache-2.0, modified from https://github.com/googleworkspace/cli/tree/main/skills/gws-calendar
 ---
 
 # calendar (v3)

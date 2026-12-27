@@ -3,6 +3,7 @@ name: gws-slides
 description: "Google Slides: Reads and writes presentations using gws CLI."
 allowed-tools: Bash(gws schema *)
 argument-hint: "[presentation ID or action description]"
+license: Apache-2.0, modified from https://github.com/googleworkspace/cli/tree/main/skills/gws-slides
 ---
 
 # slides (v1)

@@ -3,6 +3,7 @@ name: gws-sheets
 description: "Google Sheets: Reads a range, appends rows, updates or clears values, creates spreadsheets, and applies formatting or structural changes using gws CLI."
 allowed-tools: Bash(gws schema *), Bash(gws sheets +read *)
 argument-hint: "[spreadsheet ID or action description]"
+license: Apache-2.0, modified from https://github.com/googleworkspace/cli/tree/main/skills/gws-sheets
 ---
 
 # sheets (v4)

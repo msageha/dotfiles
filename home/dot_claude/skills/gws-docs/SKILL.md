@@ -3,6 +3,7 @@ name: gws-docs
 description: "Google Docs: Reads a document, creates one, appends text, or writes formatted content (headings, lists, tables) using gws CLI."
 allowed-tools: Bash(gws schema *)
 argument-hint: "[document ID or action description]"
+license: Apache-2.0, modified from https://github.com/googleworkspace/cli/tree/main/skills/gws-docs
 ---
 
 # docs (v1)

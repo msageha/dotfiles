@@ -3,6 +3,7 @@ name: gws-drive
 description: "Google Drive: Manages files, folders, and shared drives using gws CLI."
 allowed-tools: Bash(gws schema *)
 argument-hint: "[file ID, search query, or action description]"
+license: Apache-2.0, modified from https://github.com/googleworkspace/cli/tree/main/skills/gws-drive
 ---
 
 # drive (v3)
