@@ -3,6 +3,8 @@
 extend-exclude = ["*.age"]
 
 [default.extend-words]
+# GitHub Actions の lint の名前。typos は arbiter の誤りと判定する
+arbitre = "arbitre"
 # "PNGs" の PN を ON の typo と誤検出する
 PN = "PN"
 # BetterTouchTool の設定キーそのものの綴り

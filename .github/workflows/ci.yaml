@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 # job の name は required status check の名前になる (reusable workflow を呼ぶ job は "<この job の name> / <本体の job の name>")。
-# 変えるときは .github/jactionlint.yaml の required-checks も揃える
+# 変えるときは .github/arbitre.yaml の required-checks も揃える
 jobs:
   prek:
     name: prek
@@ -62,8 +62,8 @@ jobs:
           ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
 
       # zizmor と同じく online の検査はここで行う。strict: 照会できなかった action を黙って飛ばさない
-      - name: Run jactionlint with online checks
-        run: mise exec -- jactionlint --strict-exit --online=strict
+      - name: Run arbitre with online checks
+        run: mise exec -- arbitre --strict-exit --online=strict
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

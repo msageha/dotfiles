@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jdx/jactionlint/main/schema/jactionlint-config.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jdx/arbitre/main/schema/arbitre-config.json
 profile: pedantic
 
 rules:
@@ -40,9 +40,9 @@ required-checks:
     branches: [main]
 
 paths:
-  .github/jactionlint.yaml:
+  .github/arbitre.yaml:
     ignore:
-      # 別リポジトリの reusable workflow は jactionlint が中を読めないので、それを呼ぶ job の check には
+      # 別リポジトリの reusable workflow は arbitre が中を読めないので、それを呼ぶ job の check には
       # 「報告されるか判定できない」info が出る。その info だけを外し、呼び出し側の job の name と食い違うときの error は残す。
       # 本体の job の name と、trigger の絞り込み (paths・branches・types) で check が報告されない場合は検出しない
       - 'calls the reusable workflow "[^"]+" of another repository$'
