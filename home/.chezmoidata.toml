@@ -11,7 +11,7 @@ chromeDevtools = "1.17.0"
 # renovate: datasource=npm depName=@playwright/mcp
 playwright = "0.0.88"
 # renovate: datasource=npm depName=@drawio/mcp
-drawio = "1.15.1"
+drawio = "1.15.2"
 # mcp-v* の tag は release の資産を持たないので、v* の tag だけを追う
 # renovate: datasource=github-releases depName=GoogleCloudPlatform/genmedia-creative-studio extractVersion=^v(?<version>.+)
 genmedia = "3.27.0"
