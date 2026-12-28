@@ -40,7 +40,7 @@ minimum_release_age = "7d"
 locked = true
 
 [tasks.pre-commit]
-description = "全ファイルに pre-commit の hook を実行する (CI の prek job のうち online の検査を除く部分)"
+description = "全ファイルに pre-commit の hook を実行する (CI の prek job と同じ検査)"
 # no-commit-to-branch は検証ではないので、main を checkout したままでも検証できるよう外す。
 # SKIP= の環境変数ではなく option で外すのは、Windows の cmd で動かないため
 run = "prek run --all-files --skip no-commit-to-branch"
