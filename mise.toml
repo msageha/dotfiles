@@ -18,7 +18,7 @@ arbitre = "v3.1.0"
 # msageha/.github の preset が、1Password のリリース履歴の公開日で 7 日の猶予をかけて更新する
 op = "2.44.0"
 powershell = "7.7.1"
-prek = "0.6.1"
+prek = "0.6.2"
 shellcheck = "0.12.0"
 typos = "1.53.0"
 zizmor = "1.33.1"
