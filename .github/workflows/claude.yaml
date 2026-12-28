@@ -25,7 +25,7 @@ jobs:
       issues: write # Claude が issue にコメントするため
       id-token: write # claude-code-action が OIDC で Claude GitHub App の token を取得するため
       actions: read # Claude が PR の CI 結果を読むため
-    uses: msageha/.github/.github/workflows/reusable-claude.yaml@2db1d409fc45155327dc531e800936ba75d757db # v1.2.0
+    uses: msageha/.github/.github/workflows/reusable-claude.yaml@fe8d7d6921ce01676e7afd1e002a3d53ec906324 # v1.3.0
     secrets:
       # environment に移さない。Free plan の private リポジトリでは environment を使えず、public リポジトリで
       # required reviewers を付けると @claude の起動のたびに承認が要るため
