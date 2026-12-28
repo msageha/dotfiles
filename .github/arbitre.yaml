@@ -41,6 +41,12 @@ required-checks:
     branches: [main]
   - name: pr-title / pr-title
     branches: [main]
+  - name: chezmoi / chezmoi (ubuntu-latest)
+    branches: [main]
+  - name: chezmoi / chezmoi (macos-latest)
+    branches: [main]
+  - name: chezmoi / chezmoi (windows-latest)
+    branches: [main]
 
 paths:
   .github/arbitre.yaml:
