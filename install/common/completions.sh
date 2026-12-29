@@ -18,8 +18,8 @@ function print_completion() {
         fnox | docker | chezmoi | kubectl | op | pnpm) "$tool" completion "$shell" ;;
         uv | ruff) "$tool" generate-shell-completion "$shell" ;;
         gh) gh completion -s "$shell" ;;
-        # ngrok は SHELL 環境変数でシェル種別を判定する (bash / zsh のみ対応)
-        ngrok) env SHELL="$(command -v "$shell")" ngrok completion ;;
+        # ngrok は SHELL 環境変数のパスの末尾でシェル種別を判定し、そのパスにシェルがあるかは見ない (bash / zsh のみ対応)
+        ngrok) env SHELL="/bin/$shell" ngrok completion ;;
         bat | stern) "$tool" --completion "$shell" ;;
         fd) fd --gen-completions "$shell" ;;
         rg) rg --generate "complete-$shell" ;;
