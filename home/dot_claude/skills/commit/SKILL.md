@@ -1,7 +1,7 @@
 ---
 name: commit
 description: "Creates a git commit of the requested work's changes when the user explicitly asks for one (「commit して」「コミットして」「commit して PR 作って」). Loading this skill does not by itself permit a commit, and the skill does not push."
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git ls-files:*), Bash(git add:*), Bash(git commit:*), Read, Grep, Glob
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git ls-files:*), Bash(git hook list:*), Bash(git add:*), Bash(git commit:*), Read, Grep, Glob
 argument-hint: "[optional commit message hint]"
 ---
 

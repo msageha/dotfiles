@@ -78,4 +78,4 @@ When asked to watch CI or a job, keep checking it until it finishes (`gh pr chec
 ## Constraints
 
 - Do not push to the base branch unless the user asks for it.
-- Do not run the PR's code locally (lint, test, build) when you cannot trust its source, such as an external contributor's fork PR. When a git hook would run it, stop before the git command that fires the hook. Report what was not run.
+- On an external contributor's PR, the AGENTS.md `安全` section on running such code takes precedence over every step above that would run it locally (checkout, lint / test, commit, push).
