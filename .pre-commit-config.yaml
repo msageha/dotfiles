@@ -111,7 +111,7 @@ repos:
       - id: bats
         name: Run bats tests that do not depend on chezmoi apply
         language: system
-        entry: mise exec bats chezmoi -- bats -r tests/install tests/docker tests/claude-hooks
+        entry: mise exec bats chezmoi jq -- bats -r tests/install tests/docker tests/claude-hooks
         pass_filenames: false
         always_run: true
         stages: [pre-push]
