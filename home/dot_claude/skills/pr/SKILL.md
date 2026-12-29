@@ -7,12 +7,13 @@ argument-hint: "[base-branch or title hint]"
 
 # Pull Request / Merge Request Workflow
 
-Do only the operations the AGENTS.md `git` section allows; Step 1 maps each request phrase to its end point. When the URL of `git remote get-url origin` contains `gitlab`, read `references/gitlab.md` first and replace the `gh` commands below with the ones it lists; when it is neither that nor `github.com`, ask.
+Do only the operations the AGENTS.md `git` section allows; Step 1 maps each request phrase to its end point. When the host in the URL of `git remote get-url origin` contains `gitlab`, read `references/gitlab.md` first and replace the `gh` commands below with the ones it lists; when it is neither that nor `github.com`, ask.
 
 ## Safety rules
 
 - Use `--draft`, reviewers and labels only when the user requests them.
 - Push to the base branch only in the 「main に積んで」 mode.
+- On an external contributor's PR, the AGENTS.md `安全` section on running such code takes precedence over every step below that would run it (checkout, merge, lint / test, commit, push).
 - Do not use `--force`. Force-push only after a rebase that Step 8 allows or when the user explicitly asks for a force push.
 - Force-push with `--force-with-lease=<branch>:<sha>`, where `<sha>` is the remote head you confirmed may be overwritten; after a rebase, it is the remote head you brought into the branch before the rebase. A bare `--force-with-lease` compares with the remote-tracking ref, which a background fetch may have moved. If the lease is rejected, fetch and bring in or report the new remote commits instead of retrying with the new SHA.
 

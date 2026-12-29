@@ -37,7 +37,7 @@ gh pr checks <pr> --json name,state,bucket,link,startedAt,completedAt,workflow
 ```
 
 - Run `gh pr view` again after `gh pr checks`; if `headRefOid` changed, the checks may belong to another commit, so start this step again. The head SHA recorded here is the one you diagnose.
-- `mergeable: CONFLICTING`: `pull_request`-triggered checks do not run while the PR conflicts. In question mode, report the conflict. In fix mode, first choose where to work and confirm `HEAD` as the first item of Step 6 describes, then resolve it with the pr skill's conflict procedure (merge the freshly fetched `origin/<base>` into the PR branch, keep the base's fixes, run lint / test). When Step 1 does not include pushing, merge with `--no-commit` and stop with the resolution staged and verified locally; when it does, commit the merge, push and continue. If the conflict needs a design decision, present the options and wait.
+- `mergeable: CONFLICTING`: `pull_request`-triggered checks do not run while the PR conflicts. In question mode, report the conflict. In fix mode, first choose where to work and confirm `HEAD` as the first item of Step 6 describes, then resolve it with the pr skill's conflict procedure (merge the freshly fetched `origin/<base>` into the PR branch, keep the base's fixes, run lint / test). When Step 1 does not include pushing, merge with `--no-commit` and stop with the resolution staged and verified locally; when it does, commit the merge, push to the destination Step 7 names and continue. If the conflict needs a design decision, present the options and wait.
 - Checks still pending: `gh pr checks <pr> --watch` and wait; do not diagnose a partial run.
 - For each check in the `fail` or `cancel` bucket, take the run ID from `link` (`.../actions/runs/<run_id>/...`). A cancelled check is not a pass: when a step cancels the whole run after its job fails (a fail-fast pattern), the failing job itself ends as cancelled and `--log-failed` prints nothing, so also look for jobs with a failed step and read their logs. A check cancelled only because a newer run of the same workflow on the PR's current head commit superseded it needs no diagnosis; look at that run instead. When no job has a failed step, read the annotations that `gh run view <run_id>` prints: a job that never got a runner has no steps and no log. Treat the check as unverified only when they do not show the cause either.
 
@@ -78,3 +78,4 @@ When asked to watch CI or a job, keep checking it until it finishes (`gh pr chec
 ## Constraints
 
 - Do not push to the base branch unless the user asks for it.
+- On an external contributor's PR, the AGENTS.md `安全` section on running such code takes precedence over every step above that would run it locally (checkout, lint / test, commit, push).
