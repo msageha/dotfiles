@@ -27,6 +27,8 @@ disallowed-tools: Edit, Write, NotebookEdit
 - `cargo audit` は lock が無いと生成するので、workspace root で `--file Cargo.lock` を付けて既存の lock を読ませる。
 - lock が無い・古いことで失敗したら、lock を生成・更新せずにその旨を報告し、manifest と既存の lock から読める範囲で分析を続ける。
 
+公開後の猶予が設定されていると、`npm outdated` は猶予の中の版を最新に数えない。脆弱性のあるパッケージは、registry の公開日の一覧 (`npm view <package> time --json` 等) で、猶予の中に修正版が無いかも確かめる。
+
 `pip list` と引数なしの `pip-audit` は、manifest や lock ではなく、Python 環境に install 済みのものを読む。`pip list` が読むのは実行した `pip` の環境なので、プロジェクトの venv の `pip` を使うか、`uv pip list --python <venv の Python>` で対象を指定する。`pip-audit` が読むのは自身が動いている Python の環境なので (venv を activate しても変わらない)、venv に入っている `pip-audit` を使うか、`PIPAPI_PYTHON_LOCATION` に venv の Python を指定する。プロジェクトの venv を対象にできなければ、install せずにファイルから調べる (uv のプロジェクトは上の `uv` のコマンド、バージョンを固定した requirements は `pip-audit -r <file> --no-deps --disable-pip`。この 2 つのフラグが無い `pip-audit -r` は `pip install -r` と同等の依存解決をする)。
 
 ### 3. 報告

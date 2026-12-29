@@ -75,6 +75,6 @@ EOF
 ```
 
 - Run `git status` to confirm the commit.
-- Confirm from the `git commit` output that the configured hooks (pre-commit etc.) ran. If the repository has a hook config (e.g. `.pre-commit-config.yaml`) but no hook output appeared, check whether the hook is installed in the directory `git rev-parse --git-path hooks` prints (it follows `core.hooksPath` and worktrees), and report the result instead of installing it.
+- Confirm from the `git commit` output that the configured hooks (pre-commit etc.) ran. If the repository has a hook config (e.g. `.pre-commit-config.yaml`) but no hook output appeared, check whether the hook is installed with `git hook list <event>`, which also shows the hooks a tool registers in the git config instead of the hooks directory (where git lacks this subcommand, look in the directory `git rev-parse --git-path hooks` prints), and report the result instead of installing it.
 - If a pre-commit hook fails, read its output, fix the cause, re-stage and create a new commit. Do not use `--amend` here: the failed commit did not happen, so `--amend` would rewrite the previous commit.
 - Fix the cause, not the check: do not add files or config whose only purpose is to make a hook pass (e.g. an empty `__init__.py` to satisfy an import check). If the fix needs a project decision, stop and report it.

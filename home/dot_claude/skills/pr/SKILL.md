@@ -7,7 +7,7 @@ argument-hint: "[base-branch or title hint]"
 
 # Pull Request / Merge Request Workflow
 
-Do only the operations the AGENTS.md `git` section allows; Step 1 maps each request phrase to its end point. When the URL of `git remote get-url origin` contains `gitlab`, read `references/gitlab.md` first and replace the `gh` commands below with the ones it lists; when it is neither that nor `github.com`, ask.
+Do only the operations the AGENTS.md `git` section allows; Step 1 maps each request phrase to its end point. When the host in the URL of `git remote get-url origin` contains `gitlab`, read `references/gitlab.md` first and replace the `gh` commands below with the ones it lists; when it is neither that nor `github.com`, ask.
 
 ## Safety rules
 
